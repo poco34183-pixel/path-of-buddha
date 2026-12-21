@@ -138,18 +138,29 @@ jobs:
           if os.path.exists(cfg_path):
             with open(cfg_path, "r", encoding="utf-8") as f:
               cfg = json.load(f)
-            changed = False
-            if "server" in cfg:
-              cfg.pop("server", None)
-              changed = True
-              print("Removed server.url from capacitor.config.json so APK opens offline immediately.")
-            cfg["appName"] = "Path of Buddha ทดสอบ"
-            cfg["appId"] = "com.songsoflife.dhamma.test"
-              changed = True
-              print("Set appName to Path of Buddha in capacitor.config.json.")
-            if changed:
-              with open(cfg_path, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, indent=2, ensure_ascii=False)
+          else:
+            cfg = {"appId": "com.songsoflife.dhamma.test", "appName": "Path of Buddha ทดสอบ", "webDir": "www"}
+          cfg.pop("server", None)
+          cfg["appName"] = "Path of Buddha ทดสอบ"
+          cfg["appId"] = "com.songsoflife.dhamma.test"
+          cfg["webDir"] = "www"
+          with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+          if not os.path.exists("package.json"):
+            pkg = {
+              "name": "path-of-buddha-test",
+              "version": "1.0.0",
+              "dependencies": {
+                "@capacitor/core": "^7.0.0",
+                "@capacitor/android": "^7.0.0"
+              },
+              "devDependencies": {
+                "@capacitor/cli": "^7.0.0"
+              }
+            }
+            with open("package.json", "w", encoding="utf-8") as f:
+              json.dump(pkg, f, indent=2, ensure_ascii=False)
+            print("Created package.json for standalone test repo.")
           EOF
           npm install
           if [ ! -d "android" ]; then
@@ -1511,10 +1522,14 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "ERROR: ยังไม่ได้ตั้งค่า Secret KEYSTORE_BASE64 กรุณารัน create-keystore.yml และนำค่ามาใส่ก่อนครับ"
-            exit 1
+            echo "Using auto-generated test keystore for standalone test build."
+            keytool -genkeypair -v -keystore android/app/release.keystore -alias testkey -keyalg RSA -keysize 2048 -validity 10000 -storepass testpass123 -keypass testpass123 -dname "CN=PathOfBuddhaTest,OU=Test,O=Test,L=Phetchabun,S=TH,C=TH"
+            echo "KEYSTORE_PASSWORD=testpass123" >> $GITHUB_ENV
+            echo "KEY_ALIAS=testkey" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=testpass123" >> $GITHUB_ENV
+          else
+            echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > android/app/release.keystore
           fi
-          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > android/app/release.keystore
           python3 - << 'EOF'
           import os, re
 
