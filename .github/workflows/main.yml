@@ -1,0 +1,1653 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/main.yml"
+      - "capacitor.config.json"
+      - "package.json"
+      - "icon.png"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Organize songs, update playlist, and stamp app version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          mkdir -p www/songs
+          mv *.mp3 www/songs/ 2>/dev/null || true
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const songsDir = "www/songs";
+            const runNum = process.env.RUN_NUMBER || "1";
+            const files = fs.readdirSync(songsDir)
+              .filter(f => f.toLowerCase().endsWith(".mp3"))
+              .sort((a, b) => a.localeCompare(b, "th", { numeric: true }));
+            if (fs.existsSync("www/index.html")) {
+              let html = fs.readFileSync("www/index.html", "utf8");
+              if (files.length > 0) {
+                const list = files.map((f, idx) => {
+                  const safeName = "track_" + String(idx + 1).padStart(3, "0") + ".mp3";
+                  fs.renameSync(path.join(songsDir, f), path.join(songsDir, safeName));
+                  return {
+                    name: f.replace(/\.mp3$/i, ""),
+                    file: "songs/" + safeName,
+                    url: "songs/" + safeName
+                  };
+                });
+                html = html.replace(
+                  /const DEFAULT_SONGS = \[[\s\S]*?\];/,
+                  () => "const DEFAULT_SONGS = " + JSON.stringify(list, null, 2) + ";"
+                );
+                console.log("Updated DEFAULT_SONGS with " + files.length + " songs.");
+              }
+              html = html.replace(
+                /const APP_VERSION_CODE = \d+;/,
+                `const APP_VERSION_CODE = ${runNum};`
+              );
+              html = html.replace(
+                /const APP_VERSION_NAME = "[^"]*";/,
+                `const APP_VERSION_NAME = "1.0.${runNum}";`
+              );
+              fs.writeFileSync("www/index.html", html, "utf8");
+              console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1.0." + runNum);
+            }
+          '
+
+      - name: Generate catalog.json (zero rate-limit index)
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - << 'EOF'
+          import json, os, datetime
+
+          def list_files(folder, exts):
+            if not os.path.isdir(folder):
+              return []
+            out = [f for f in os.listdir(folder)
+                   if os.path.isfile(os.path.join(folder, f)) and f.lower().endswith(exts)]
+            out.sort()
+            return out
+
+          run_num = int(os.environ.get("RUN_NUMBER", "1") or "1")
+          songs = list_files("www/songs", (".mp3",))
+          dhamma_root = list_files("www/dhamma", (".mp3",))
+          dhamma_albums = []
+          if os.path.isdir("www/dhamma"):
+            for entry in sorted(os.listdir("www/dhamma")):
+              sub = os.path.join("www/dhamma", entry)
+              if os.path.isdir(sub):
+                mp3s = list_files(sub, (".mp3",))
+                dhamma_albums.append({"name": entry, "files": mp3s})
+          articles = list_files("www/articles", (".txt", ".md"))
+          videos = list_files("www/videos", (".mp4", ".webm", ".mov"))
+
+          catalog = {
+            "updatedAt": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "versionCode": run_num,
+            "versionName": f"1.0.{run_num}",
+            "songs": songs,
+            "dhammaRoot": dhamma_root,
+            "dhammaAlbums": dhamma_albums,
+            "articles": articles,
+            "videos": videos,
+          }
+          os.makedirs("www", exist_ok=True)
+          with open("www/catalog.json", "w", encoding="utf-8") as f:
+            json.dump(catalog, f, ensure_ascii=False, indent=2)
+          print(f"Generated www/catalog.json: songs={len(songs)}, albums={len(dhamma_albums)}, articles={len(articles)}")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add www/catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update catalog.json [skip ci]"
+            git push || echo "Skip push if branch protected"
+          fi
+
+      - name: Install Capacitor and add Android (offline-first, exclude heavy MP3s from APK)
+        run: |
+          rm -rf www/songs www/dhamma
+          find www -type f -iname "*.mp3" -delete
+          python3 - << 'EOF'
+          import json, os
+          cfg_path = "capacitor.config.json"
+          if os.path.exists(cfg_path):
+            with open(cfg_path, "r", encoding="utf-8") as f:
+              cfg = json.load(f)
+            changed = False
+            if "server" in cfg:
+              cfg.pop("server", None)
+              changed = True
+              print("Removed server.url from capacitor.config.json so APK opens offline immediately.")
+            cfg["appName"] = "Path of Buddha ทดสอบ"
+            cfg["appId"] = "com.songsoflife.dhamma.test"
+              changed = True
+              print("Set appName to Path of Buddha in capacitor.config.json.")
+            if changed:
+              with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2, ensure_ascii=False)
+          EOF
+          npm install
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Enable native background playback, gold-framed lock-screen art, share sheet, and home widget
+        run: |
+          python3 - << 'EOF'
+          import os, glob, re
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+            with open(manifest_path, "r", encoding="utf-8") as f:
+              m = f.read()
+            perms = [
+              '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+            ]
+            for p in perms:
+              key = p.split('"')[1]
+              if key not in m:
+                m = m.replace("<application", p + "\n    <application", 1)
+            if "MediaPlaybackService" not in m:
+              svc = (
+                '        <service\n'
+                '            android:name=".MediaPlaybackService"\n'
+                '            android:exported="false"\n'
+                '            android:foregroundServiceType="mediaPlayback" />\n'
+              )
+              m = m.replace("</application>", svc + "    </application>", 1)
+            if "MusicWidgetProvider" not in m:
+              rcv = (
+                '        <receiver\n'
+                '            android:name=".MusicWidgetProvider"\n'
+                '            android:exported="true">\n'
+                '            <intent-filter>\n'
+                '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                '            </intent-filter>\n'
+                '            <meta-data\n'
+                '                android:name="android.appwidget.provider"\n'
+                '                android:resource="@xml/widget_music_info" />\n'
+                '        </receiver>\n'
+              )
+              m = m.replace("</application>", rcv + "    </application>", 1)
+            if "NewContentCheckService" not in m:
+              job_svc = (
+                '        <service\n'
+                '            android:name=".NewContentCheckService"\n'
+                '            android:permission="android.permission.BIND_JOB_SERVICE"\n'
+                '            android:exported="true" />\n'
+              )
+              m = m.replace("</application>", job_svc + "    </application>", 1)
+            with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(m)
+
+          res_dir = "android/app/src/main/res"
+          for sub in ("drawable", "layout", "xml"):
+            os.makedirs(os.path.join(res_dir, sub), exist_ok=True)
+
+          with open(os.path.join(res_dir, "drawable", "widget_gold_bg.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+              '    <solid android:color="#EB080C14" />\n'
+              '    <corners android:radius="18dp" />\n'
+              '    <stroke android:width="1.5dp" android:color="#FBBF24" />\n'
+              '</shape>\n'
+            )
+
+          with open(os.path.join(res_dir, "xml", "widget_music_info.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:minWidth="180dp"\n'
+              '    android:minHeight="56dp"\n'
+              '    android:minResizeWidth="140dp"\n'
+              '    android:minResizeHeight="50dp"\n'
+              '    android:maxResizeWidth="500dp"\n'
+              '    android:maxResizeHeight="260dp"\n'
+              '    android:targetCellWidth="4"\n'
+              '    android:targetCellHeight="1"\n'
+              '    android:resizeMode="horizontal|vertical"\n'
+              '    android:updatePeriodMillis="0"\n'
+              '    android:initialLayout="@layout/widget_music_player"\n'
+              '    android:widgetCategory="home_screen" />\n'
+            )
+
+          with open(os.path.join(res_dir, "drawable", "widget_progress_gold.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <item android:id="@android:id/background">\n'
+              '        <shape android:shape="rectangle">\n'
+              '            <corners android:radius="99dp" />\n'
+              '            <solid android:color="#33FFFFFF" />\n'
+              '        </shape>\n'
+              '    </item>\n'
+              '    <item android:id="@android:id/progress">\n'
+              '        <clip>\n'
+              '            <shape android:shape="rectangle">\n'
+              '                <corners android:radius="99dp" />\n'
+              '                <gradient android:startColor="#D97706" android:centerColor="#FBBF24" android:endColor="#FEF08A" android:angle="0" />\n'
+              '            </shape>\n'
+              '        </clip>\n'
+              '    </item>\n'
+              '</layer-list>\n'
+            )
+
+          with open(os.path.join(res_dir, "layout", "widget_music_player.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:id="@+id/widget_root"\n'
+              '    android:layout_width="match_parent"\n'
+              '    android:layout_height="match_parent"\n'
+              '    android:orientation="vertical"\n'
+              '    android:gravity="center_vertical"\n'
+              '    android:padding="12dp"\n'
+              '    android:background="@drawable/widget_gold_bg">\n'
+              '\n'
+              '    <LinearLayout\n'
+              '        android:layout_width="match_parent"\n'
+              '        android:layout_height="wrap_content"\n'
+              '        android:orientation="horizontal"\n'
+              '        android:gravity="center_vertical">\n'
+              '\n'
+              '    <ImageView\n'
+              '        android:id="@+id/widget_icon"\n'
+              '        android:layout_width="44dp"\n'
+              '        android:layout_height="44dp"\n'
+              '        android:scaleType="centerCrop"\n'
+              '        android:src="@mipmap/ic_launcher"\n'
+              '        android:contentDescription="Path of Buddha" />\n'
+              '\n'
+              '    <LinearLayout\n'
+              '        android:layout_width="0dp"\n'
+              '        android:layout_height="wrap_content"\n'
+              '        android:layout_weight="1"\n'
+              '        android:orientation="vertical"\n'
+              '        android:paddingStart="10dp"\n'
+              '        android:paddingEnd="6dp">\n'
+              '\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_title"\n'
+              '            android:layout_width="match_parent"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:text="Path of Buddha"\n'
+              '            android:textColor="#FBBF24"\n'
+              '            android:textSize="14sp"\n'
+              '            android:textStyle="bold"\n'
+              '            android:singleLine="true"\n'
+              '            android:ellipsize="end" />\n'
+              '\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_artist"\n'
+              '            android:layout_width="match_parent"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:text="วัดป่าสักง่า"\n'
+              '            android:textColor="#CBD5E1"\n'
+              '            android:textSize="12sp"\n'
+              '            android:singleLine="true"\n'
+              '            android:ellipsize="end" />\n'
+              '    </LinearLayout>\n'
+              '\n'
+              '    <ImageButton\n'
+              '        android:id="@+id/widget_prev"\n'
+              '        android:layout_width="36dp"\n'
+              '        android:layout_height="36dp"\n'
+              '        android:background="@android:color/transparent"\n'
+              '        android:src="@android:drawable/ic_media_previous"\n'
+              '        android:tint="#FDE68A"\n'
+              '        android:contentDescription="ก่อนหน้า" />\n'
+              '\n'
+              '    <ImageButton\n'
+              '        android:id="@+id/widget_toggle"\n'
+              '        android:layout_width="40dp"\n'
+              '        android:layout_height="40dp"\n'
+              '        android:background="@android:color/transparent"\n'
+              '        android:src="@android:drawable/ic_media_play"\n'
+              '        android:tint="#FBBF24"\n'
+              '        android:contentDescription="เล่นหรือหยุด" />\n'
+              '\n'
+              '    <ImageButton\n'
+              '        android:id="@+id/widget_next"\n'
+              '        android:layout_width="36dp"\n'
+              '        android:layout_height="36dp"\n'
+              '        android:background="@android:color/transparent"\n'
+              '        android:src="@android:drawable/ic_media_next"\n'
+              '        android:tint="#FDE68A"\n'
+              '        android:contentDescription="ถัดไป" />\n'
+              '    </LinearLayout>\n'
+              '\n'
+              '    <ProgressBar\n'
+              '        android:id="@+id/widget_progress"\n'
+              '        style="?android:attr/progressBarStyleHorizontal"\n'
+              '        android:layout_width="match_parent"\n'
+              '        android:layout_height="5dp"\n'
+              '        android:layout_marginTop="10dp"\n'
+              '        android:max="1000"\n'
+              '        android:progress="0"\n'
+              '        android:progressDrawable="@drawable/widget_progress_gold" />\n'
+              '\n'
+              '    <LinearLayout\n'
+              '        android:layout_width="match_parent"\n'
+              '        android:layout_height="wrap_content"\n'
+              '        android:orientation="horizontal"\n'
+              '        android:layout_marginTop="3dp">\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_time_cur"\n'
+              '            android:layout_width="0dp"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:layout_weight="1"\n'
+              '            android:text="0:00"\n'
+              '            android:textColor="#FDE68A"\n'
+              '            android:textSize="10.5sp" />\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_time_dur"\n'
+              '            android:layout_width="wrap_content"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:text="0:00"\n'
+              '            android:textColor="#94A3B8"\n'
+              '            android:textSize="10.5sp" />\n'
+              '    </LinearLayout>\n'
+              '</LinearLayout>\n'
+            )
+
+          ma_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+          if ma_files:
+            ma_path = ma_files[0]
+            pkg_dir = os.path.dirname(ma_path)
+            with open(ma_path, "r", encoding="utf-8") as f:
+              orig = f.read()
+            pkg_match = re.search(r"package\s+([\w.]+);", orig)
+            pkg_name = pkg_match.group(1) if pkg_match else "com.songsoflife.app"
+
+            widget_java = f'''package {pkg_name};
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.widget.RemoteViews;
+
+          public class MusicWidgetProvider extends AppWidgetProvider {{
+              private static final String PREFS = "sol_widget_prefs";
+
+              @Override
+              public void onUpdate(Context context, AppWidgetManager mgr, int[] appWidgetIds) {{
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String title = sp.getString("title", "Path of Buddha");
+                  String artist = sp.getString("artist", "วัดป่าสักง่า");
+                  boolean playing = sp.getBoolean("playing", false);
+                  long posMs = sp.getLong("posMs", 0L);
+                  long durMs = sp.getLong("durMs", 0L);
+                  for (int id : appWidgetIds) {{
+                      updateSingle(context, mgr, id, title, artist, playing, posMs, durMs);
+                  }}
+              }}
+
+              private static String fmtMs(long ms) {{
+                  long totalSec = Math.max(0L, ms / 1000L);
+                  long m = totalSec / 60L;
+                  long s = totalSec % 60L;
+                  return m + ":" + (s < 10 ? "0" : "") + s;
+              }}
+
+              public static void updateAll(Context context, String title, String artist, boolean playing) {{
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  updateAll(context, title, artist, playing, sp.getLong("posMs", 0L), sp.getLong("durMs", 0L));
+              }}
+
+              public static void updateAll(Context context, String title, String artist, boolean playing, long posMs, long durMs) {{
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  long safePos = Math.max(0L, posMs);
+                  long safeDur = Math.max(0L, durMs);
+                  sp.edit()
+                      .putString("title", title)
+                      .putString("artist", artist)
+                      .putBoolean("playing", playing)
+                      .putLong("posMs", safePos)
+                      .putLong("durMs", safeDur)
+                      .apply();
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+                  int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MusicWidgetProvider.class));
+                  for (int id : ids) {{
+                      updateSingle(context, mgr, id, title, artist, playing, safePos, safeDur);
+                  }}
+              }}
+
+              private static PendingIntent servicePi(Context ctx, int reqCode, String action) {{
+                  Intent i = new Intent(ctx, MediaPlaybackService.class).setAction(action);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  if (Build.VERSION.SDK_INT >= 26) {{
+                      return PendingIntent.getForegroundService(ctx, reqCode, i, flags);
+                  }}
+                  return PendingIntent.getService(ctx, reqCode, i, flags);
+              }}
+
+              private static void updateSingle(Context ctx, AppWidgetManager mgr, int widgetId,
+                      String title, String artist, boolean playing, long posMs, long durMs) {{
+                  RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_music_player);
+                  rv.setTextViewText(R.id.widget_title, title);
+                  rv.setTextViewText(R.id.widget_artist, artist);
+                  rv.setImageViewResource(R.id.widget_toggle,
+                      playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+
+                  Intent openIntent = new Intent(ctx, MainActivity.class);
+                  openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent openPi = PendingIntent.getActivity(ctx, 200, openIntent,
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  rv.setOnClickPendingIntent(R.id.widget_root, openPi);
+                  rv.setOnClickPendingIntent(R.id.widget_icon, openPi);
+
+                  rv.setOnClickPendingIntent(R.id.widget_prev, servicePi(ctx, 201, MediaPlaybackService.ACTION_PREV));
+                  rv.setOnClickPendingIntent(R.id.widget_toggle, servicePi(ctx, 202, MediaPlaybackService.ACTION_TOGGLE));
+                  rv.setOnClickPendingIntent(R.id.widget_next, servicePi(ctx, 203, MediaPlaybackService.ACTION_NEXT));
+
+                  int pct = (durMs > 0L) ? (int) Math.min(1000L, Math.max(0L, (posMs * 1000L) / durMs)) : 0;
+                  rv.setProgressBar(R.id.widget_progress, 1000, pct, false);
+                  rv.setTextViewText(R.id.widget_time_cur, fmtMs(posMs));
+                  rv.setTextViewText(R.id.widget_time_dur, fmtMs(durMs));
+                  mgr.updateAppWidget(widgetId, rv);
+              }}
+          }}
+          '''
+
+            service_java = f'''package {pkg_name};
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.media.MediaMetadata;
+          import android.media.session.MediaSession;
+          import android.media.session.PlaybackState;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+              import android.os.SystemClock;
+
+          public class MediaPlaybackService extends Service {{
+              public static final String CHANNEL_ID = "songs_of_life_playback";
+              public static final int NOTIF_ID = 101;
+              public static final String ACTION_UPDATE = "ACTION_UPDATE";
+              public static final String ACTION_PREV = "ACTION_PREV";
+              public static final String ACTION_TOGGLE = "ACTION_TOGGLE";
+              public static final String ACTION_NEXT = "ACTION_NEXT";
+
+              private MediaSession mediaSession;
+              private PowerManager.WakeLock wakeLock;
+              private String currentTitle = "Path of Buddha";
+              private String currentArtist = "วัดป่าสักง่า";
+              private boolean isPlaying = false;
+              private long currentPositionMs = 0L;
+              private long currentDurationMs = 0L;
+              private Bitmap cachedArt = null;
+              private String lastMetaKey = "";
+
+              @Override
+              public void onCreate() {{
+                  super.onCreate();
+                  createChannel();
+                  mediaSession = new MediaSession(this, "SongsOfLifeSession");
+                  mediaSession.setCallback(new MediaSession.Callback() {{
+                      @Override public void onPlay() {{
+                          isPlaying = true;
+                          syncNow();
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "play");
+                      }}
+                      @Override public void onPause() {{
+                          isPlaying = false;
+                          syncNow();
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "pause");
+                      }}
+                      @Override public void onSkipToNext() {{ MainActivity.dispatchMediaAction(MediaPlaybackService.this, "next"); }}
+                      @Override public void onSeekTo(long pos) {{
+                          currentPositionMs = Math.max(0L, pos);
+                          syncNow();
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "seek:" + currentPositionMs);
+                      }}
+                      @Override public void onSkipToPrevious() {{ MainActivity.dispatchMediaAction(MediaPlaybackService.this, "prev"); }}
+                  }});
+                  mediaSession.setActive(true);
+                  PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                  if (pm != null) {{
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SongsOfLife::AudioWakeLock");
+                  }}
+              }}
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {{
+                  if (intent != null && intent.getAction() != null) {{
+                      String act = intent.getAction();
+                      if (ACTION_PREV.equals(act)) {{
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "prev");
+                          return START_STICKY;
+                      }} else if (ACTION_TOGGLE.equals(act)) {{
+                          isPlaying = !isPlaying;
+                          syncNow();
+                          MainActivity.dispatchMediaAction(this, isPlaying ? "play" : "pause");
+                          return START_STICKY;
+                      }} else if (ACTION_NEXT.equals(act)) {{
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "next");
+                          return START_STICKY;
+                      }} else if (ACTION_UPDATE.equals(act)) {{
+                          String t = intent.getStringExtra("title");
+                          String a = intent.getStringExtra("artist");
+                          if (t != null && !t.isEmpty()) currentTitle = t;
+                          if (a != null && !a.isEmpty()) currentArtist = a;
+                          isPlaying = intent.getBooleanExtra("playing", false);
+                          if (intent.hasExtra("positionMs")) {{
+                              currentPositionMs = Math.max(0L, intent.getLongExtra("positionMs", currentPositionMs));
+                          }}
+                          if (intent.hasExtra("durationMs")) {{
+                              long d = intent.getLongExtra("durationMs", currentDurationMs);
+                              if (d >= 0L) currentDurationMs = d;
+                          }}
+                      }}
+                  }}
+                  syncNow();
+                  return START_STICKY;
+              }}
+
+              private void syncNow() {{
+                  updateMediaSession();
+                  MusicWidgetProvider.updateAll(this, currentTitle, currentArtist, isPlaying, currentPositionMs, currentDurationMs);
+                  Notification notif = buildNotification();
+                  if (Build.VERSION.SDK_INT >= 29) {{
+                      startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  }} else {{
+                      startForeground(NOTIF_ID, notif);
+                  }}
+                  if (wakeLock != null) {{
+                      if (isPlaying && !wakeLock.isHeld()) wakeLock.acquire(6 * 60 * 60 * 1000L);
+                      else if (!isPlaying && wakeLock.isHeld()) wakeLock.release();
+                  }}
+              }}
+
+              private void updateMediaSession() {{
+                  String metaKey = currentTitle + "|" + currentArtist + "|" + currentDurationMs;
+                  if (!metaKey.equals(lastMetaKey)) {{
+                      lastMetaKey = metaKey;
+                      MediaMetadata.Builder meta = new MediaMetadata.Builder()
+                          .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
+                          .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
+                          .putString(MediaMetadata.METADATA_KEY_ALBUM, "Path of Buddha");
+                      if (currentDurationMs > 0L) {{
+                          meta.putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
+                      }}
+                      if (cachedArt == null) {{
+                          cachedArt = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
+                      }}
+                      if (cachedArt != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cachedArt);
+                      mediaSession.setMetadata(meta.build());
+                  }}
+
+                  long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                      | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
+                      | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
+                  int state = isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+                  float speed = isPlaying ? 1.0f : 0.0f;
+                  long pos = Math.max(0L, currentPositionMs);
+                  if (currentDurationMs > 0L && pos > currentDurationMs) pos = currentDurationMs;
+                  mediaSession.setPlaybackState(new PlaybackState.Builder()
+                      .setActions(actions)
+                      .setState(state, pos, speed, SystemClock.elapsedRealtime())
+                      .build());
+              }}
+
+              private Notification buildNotification() {{
+                  Intent openIntent = new Intent(this, MainActivity.class);
+                  openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent contentPi = PendingIntent.getActivity(this, 0, openIntent,
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  PendingIntent prevPi = PendingIntent.getService(this, 1,
+                      new Intent(this, MediaPlaybackService.class).setAction(ACTION_PREV),
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent togglePi = PendingIntent.getService(this, 2,
+                      new Intent(this, MediaPlaybackService.class).setAction(ACTION_TOGGLE),
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent nextPi = PendingIntent.getService(this, 3,
+                      new Intent(this, MediaPlaybackService.class).setAction(ACTION_NEXT),
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  int toggleIcon = isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play;
+                  String toggleLabel = isPlaying ? "หยุด" : "เล่น";
+
+                  Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                      ? new Notification.Builder(this, CHANNEL_ID)
+                      : new Notification.Builder(this);
+
+                  b.setSmallIcon(getApplicationInfo().icon)
+                      .setContentTitle(currentTitle)
+                      .setContentText(currentArtist)
+                      .setContentIntent(contentPi)
+                      .setVisibility(Notification.VISIBILITY_PUBLIC)
+                      .setOngoing(isPlaying)
+                      .setOnlyAlertOnce(true)
+                      .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous, "ก่อนหน้า", prevPi).build())
+                      .addAction(new Notification.Action.Builder(toggleIcon, toggleLabel, togglePi).build())
+                      .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "ถัดไป", nextPi).build())
+                      .setStyle(new Notification.MediaStyle()
+                          .setMediaSession(mediaSession.getSessionToken())
+                          .setShowActionsInCompactView(0, 1, 2));
+
+                  return b.build();
+              }}
+
+              private void createChannel() {{
+                  if (Build.VERSION.SDK_INT >= 26) {{
+                      NotificationChannel ch = new NotificationChannel(
+                          CHANNEL_ID, "เครื่องเล่นเสียง Path of Buddha", NotificationManager.IMPORTANCE_LOW);
+                      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      ch.setShowBadge(false);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }}
+              }}
+
+              @Override
+              public void onDestroy() {{
+                  if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+                  if (mediaSession != null) mediaSession.release();
+                  super.onDestroy();
+              }}
+
+              @Override
+              public IBinder onBind(Intent intent) {{ return null; }}
+          }}
+          '''
+
+            main_java = f'''package {pkg_name};
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.speech.tts.TextToSpeech;
+              import android.speech.tts.Voice;
+              import java.util.Locale;
+              import android.webkit.JavascriptInterface;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import android.webkit.WebView;
+          import android.widget.Toast;
+          import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeWebViewClient;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.security.MessageDigest;
+
+          public class MainActivity extends BridgeActivity {{
+              private static MainActivity instance;
+              public static volatile String pendingWidgetAction = null;
+              private volatile boolean isAudioPlaying = false;
+              private TextToSpeech thaiTts;
+              private boolean thaiTtsReady = false;
+              private String pendingSpeakText = null;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  instance = this;
+                  if (getIntent() != null) {{
+                      String wa = getIntent().getStringExtra("widget_action");
+                      if (wa != null && !wa.isEmpty()) pendingWidgetAction = wa;
+                  }}
+                  if (Build.VERSION.SDK_INT >= 33) {{
+                      if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {{
+                          requestPermissions(new String[]{{Manifest.permission.POST_NOTIFICATIONS}}, 1001);
+                      }}
+                  }}
+                  try {{
+                      getWindow().getDecorView().setBackgroundColor(android.graphics.Color.BLACK);
+                      if (Build.VERSION.SDK_INT >= 21) {{
+                          getWindow().setStatusBarColor(android.graphics.Color.BLACK);
+                          getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+                      }}
+                  }} catch (Exception ignored) {{}}
+                  if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      WebView wv = this.bridge.getWebView();
+                      wv.setBackgroundColor(android.graphics.Color.BLACK);
+                      wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                      wv.addJavascriptInterface(new MediaBridge(), "AndroidMedia");
+                      wv.setWebViewClient(new BridgeWebViewClient(this.bridge) {{
+                          @Override
+                          public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {{
+                              try {{
+                                  Uri uri = request.getUrl();
+                                  String host = uri != null ? uri.getHost() : "";
+                                  String path = uri != null ? uri.getPath() : "";
+                                  if ("localhost".equalsIgnoreCase(host) && (path == null || path.isEmpty() || "/".equals(path) || "/index.html".equals(path))) {{
+                                      File liveFile = new File(getFilesDir(), "live_index.html");
+                                      if (liveFile.exists() && liveFile.length() > 50000) {{
+                                          return new WebResourceResponse("text/html", "UTF-8", new FileInputStream(liveFile));
+                                      }}
+                                  }}
+                                  String urlStr = uri != null ? uri.toString() : "";
+                                  String basePrefix = "https://poco34183-pixel.github.io/song-of-life/www/";
+                                  if (urlStr.startsWith(basePrefix)) {{
+                                      String rel = urlStr.substring(basePrefix.length());
+                                      int qIdx = rel.indexOf("?");
+                                      if (qIdx >= 0) rel = rel.substring(0, qIdx);
+                                      int hIdx = rel.indexOf("#");
+                                      if (hIdx >= 0) rel = rel.substring(0, hIdx);
+                                      rel = java.net.URLDecoder.decode(rel, "UTF-8");
+                                      if (!rel.isEmpty() && !rel.contains("..")) {{
+                                          File bgFile = new File(getFilesDir(), "bg_cache/" + rel);
+                                          if (bgFile.exists() && bgFile.isFile() && bgFile.length() > 0) {{
+                                              String lower = rel.toLowerCase();
+                                              String mime = "application/octet-stream";
+                                              String enc = null;
+                                              if (lower.endsWith(".mp3")) {{ mime = "audio/mpeg"; }}
+                                              else if (lower.endsWith(".txt") || lower.endsWith(".md")) {{ mime = "text/plain"; enc = "UTF-8"; }}
+                                              else if (lower.endsWith(".json")) {{ mime = "application/json"; enc = "UTF-8"; }}
+                                              else if (lower.endsWith(".html")) {{ mime = "text/html"; enc = "UTF-8"; }}
+                                              java.util.Map<String, String> hdrs = new java.util.HashMap<>();
+                                              hdrs.put("Access-Control-Allow-Origin", "*");
+                                              hdrs.put("Cache-Control", "no-store");
+                                              return new WebResourceResponse(mime, enc, 200, "OK", hdrs, new FileInputStream(bgFile));
+                                          }}
+                                      }}
+                                  }}
+                              }} catch (Exception ignored) {{}}
+                              return super.shouldInterceptRequest(view, request);
+                          }}
+                      }});
+                  }}
+                  checkAndDownloadLiveIndex();
+                  try {{ NewContentCheckService.scheduleJob(this); }} catch (Exception ignored) {{}}
+                  try {{ NewContentCheckService.clearBadge(this); }} catch (Exception ignored) {{}}
+              }}
+
+
+              private long lastOtaCheckMs = 0L;
+              private static final String LIVE_INDEX_URL = "https://poco34183-pixel.github.io/song-of-life/www/index.html";
+
+              private void checkAndDownloadLiveIndex() {{
+                  long now = System.currentTimeMillis();
+                  if (now - lastOtaCheckMs < 30000L) return;
+                  lastOtaCheckMs = now;
+                  new Thread(() -> {{
+                      HttpURLConnection conn = null;
+                      try {{
+                          URL url = new URL(LIVE_INDEX_URL + "?t=" + now);
+                          conn = (HttpURLConnection) url.openConnection();
+                          conn.setConnectTimeout(8000);
+                          conn.setReadTimeout(15000);
+                          conn.setUseCaches(false);
+                          conn.setRequestProperty("Cache-Control", "no-cache");
+                          if (conn.getResponseCode() != 200) return;
+                          InputStream is = conn.getInputStream();
+                          ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                          byte[] buf = new byte[8192];
+                          int n;
+                          while ((n = is.read(buf)) != -1) {{
+                              bos.write(buf, 0, n);
+                          }}
+                          is.close();
+                          byte[] data = bos.toByteArray();
+                          if (data.length < 50000) return;
+                          String preview = new String(data, 0, Math.min(data.length, 4096), StandardCharsets.UTF_8);
+                          if (!preview.contains("<html") && !preview.contains("<!DOCTYPE html>")) return;
+
+                          MessageDigest md = MessageDigest.getInstance("SHA-256");
+                          byte[] digest = md.digest(data);
+                          StringBuilder hex = new StringBuilder();
+                          for (byte b : digest) hex.append(String.format("%02x", b));
+                          String newHash = hex.toString();
+
+                          SharedPreferences sp = getSharedPreferences("sol_ota_prefs", MODE_PRIVATE);
+                          String oldHash = sp.getString("live_index_sha256", "");
+                          File liveFile = new File(getFilesDir(), "live_index.html");
+                          if (newHash.equals(oldHash) && liveFile.exists() && liveFile.length() == data.length) {{
+                              return;
+                          }}
+
+                          File tmpFile = new File(getFilesDir(), "live_index.tmp");
+                          FileOutputStream fos = new FileOutputStream(tmpFile);
+                          fos.write(data);
+                          fos.flush();
+                          fos.close();
+                          if (liveFile.exists()) liveFile.delete();
+                          if (tmpFile.renameTo(liveFile)) {{
+                              sp.edit().putString("live_index_sha256", newHash).apply();
+                          }}
+                      }} catch (Exception ignored) {{
+                      }} finally {{
+                          if (conn != null) conn.disconnect();
+                      }}
+                  }}).start();
+              }}
+
+              @Override
+              public void onResume() {{
+                  super.onResume();
+                  try {{ NewContentCheckService.clearBadge(this); }} catch (Exception ignored) {{}}
+                  if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+                  }}
+                  checkAndDownloadLiveIndex();
+              }}
+
+              @Override
+              public void onPause() {{
+                  super.onPause();
+                  if (isAudioPlaying && this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().onResume();
+                      this.bridge.getWebView().resumeTimers();
+                  }}
+              }}
+
+              @Override
+              public void onStop() {{
+                  super.onStop();
+                  if (isAudioPlaying && this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().onResume();
+                      this.bridge.getWebView().resumeTimers();
+                  }}
+              }}
+
+              @Override
+              protected void onNewIntent(Intent intent) {{
+                  super.onNewIntent(intent);
+                  if (intent != null) {{
+                      String wa = intent.getStringExtra("widget_action");
+                      if (wa != null && !wa.isEmpty()) {{
+                          pendingWidgetAction = wa;
+                          dispatchMediaAction(this, wa);
+                      }}
+                  }}
+              }}
+
+              @Override
+              public void onDestroy() {{
+                  if (instance == this) instance = null;
+                  super.onDestroy();
+              }}
+
+              public static void dispatchMediaAction(android.content.Context ctx, final String action) {{
+                  final MainActivity act = instance;
+                  if (act == null || act.bridge == null || act.bridge.getWebView() == null) {{
+                      pendingWidgetAction = action;
+                      if (ctx != null) {{
+                          try {{
+                              Intent launch = new Intent(ctx, MainActivity.class);
+                              launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                              launch.putExtra("widget_action", action);
+                              ctx.startActivity(launch);
+                          }} catch (Exception ignored) {{}}
+                      }}
+                      return;
+                  }}
+                  act.runOnUiThread(() -> {{
+                      WebView wv = act.bridge.getWebView();
+                      wv.onResume();
+                      wv.resumeTimers();
+                      wv.evaluateJavascript("window.__nativeMediaAction && window.__nativeMediaAction('" + action + "');", null);
+                  }});
+              }}
+
+              private void ensureThaiTts() {{
+                  if (thaiTts != null) return;
+                  try {{
+                      thaiTts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {{
+                          @Override
+                          public void onInit(int status) {{
+                              if (status == TextToSpeech.SUCCESS && thaiTts != null) {{
+                                  Locale th = new Locale("th", "TH");
+                                  int res = thaiTts.setLanguage(th);
+                                  thaiTts.setSpeechRate(0.84f);
+                                  thaiTts.setPitch(1.03f);
+                                  try {{
+                                      if (Build.VERSION.SDK_INT >= 21 && thaiTts.getVoices() != null) {{
+                                          for (Voice v : thaiTts.getVoices()) {{
+                                              if (v != null && v.getLocale() != null && "th".equalsIgnoreCase(v.getLocale().getLanguage())) {{
+                                                  String vn = (v.getName() == null ? "" : v.getName()).toLowerCase();
+                                                  if (vn.contains("thc") || vn.contains("thb") || vn.contains("female") || vn.contains("woman")) {{
+                                                      thaiTts.setVoice(v);
+                                                      break;
+                                                  }}
+                                              }}
+                                          }}
+                                      }}
+                                  }} catch (Exception ignored) {{}}
+                                  thaiTtsReady = (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED);
+                                  if (thaiTtsReady && pendingSpeakText != null) {{
+                                      String toSpeak = pendingSpeakText;
+                                      pendingSpeakText = null;
+                                      speakChunksNative(toSpeak);
+                                  }} else if (!thaiTtsReady && pendingSpeakText != null) {{
+                                      pendingSpeakText = null;
+                                      runOnUiThread(() -> android.widget.Toast.makeText(
+                                          MainActivity.this,
+                                          "เครื่องยังไม่มีเสียงภาษาไทย กรุณาติดตั้งเสียงภาษาไทยใน Google TTS",
+                                          android.widget.Toast.LENGTH_LONG
+                                      ).show());
+                                  }}
+                              }}
+                          }}
+                      }});
+                  }} catch (Exception e) {{
+                      thaiTtsReady = false;
+                  }}
+              }}
+
+              private void speakChunksNative(String rawText) {{
+                  if (thaiTts == null || rawText == null) return;
+                  try {{
+                      thaiTts.stop();
+                      String clean = rawText.replace("**", "").replace("•", " ").replace("▪", " ").replace("►", " ").trim();
+                      if (clean.isEmpty()) return;
+                      int maxLen = 3000;
+                      int offset = 0;
+                      boolean first = true;
+                      while (offset < clean.length()) {{
+                          int end = Math.min(clean.length(), offset + maxLen);
+                          if (end < clean.length()) {{
+                              int nl = clean.lastIndexOf((char) 10, end);
+                              int sp = clean.lastIndexOf(' ', end);
+                              if (nl > offset + 200) end = nl;
+                              else if (sp > offset + 200) end = sp;
+                          }}
+                          String part = clean.substring(offset, end).trim();
+                          if (!part.isEmpty()) {{
+                              int mode = first ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+                              if (Build.VERSION.SDK_INT >= 21) {{
+                                  thaiTts.speak(part, mode, null, "dhamma_" + offset);
+                              }} else {{
+                                  thaiTts.speak(part, mode, null);
+                              }}
+                              first = false;
+                          }}
+                          offset = end;
+                      }}
+                  }} catch (Exception ignored) {{}}
+              }}
+
+              public class MediaBridge {{
+                  @JavascriptInterface
+                  public void updateState(String title, String artist, boolean playing) {{
+                      isAudioPlaying = playing;
+                      Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                      svc.setAction(MediaPlaybackService.ACTION_UPDATE);
+                      svc.putExtra("title", title);
+                      svc.putExtra("artist", artist);
+                      svc.putExtra("playing", playing);
+                      if (Build.VERSION.SDK_INT >= 26) {{
+                          startForegroundService(svc);
+                      }} else {{
+                          startService(svc);
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public void updateStateWithPosition(String title, String artist, boolean playing, double positionMs, double durationMs) {{
+                      isAudioPlaying = playing;
+                      Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                      svc.setAction(MediaPlaybackService.ACTION_UPDATE);
+                      svc.putExtra("title", title);
+                      svc.putExtra("artist", artist);
+                      svc.putExtra("playing", playing);
+                      svc.putExtra("positionMs", Math.max(0L, Math.round(positionMs)));
+                      svc.putExtra("durationMs", Math.max(0L, Math.round(durationMs)));
+                      if (Build.VERSION.SDK_INT >= 26) {{
+                          startForegroundService(svc);
+                      }} else {{
+                          startService(svc);
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public String consumePendingAction() {{
+                      String act = pendingWidgetAction;
+                      pendingWidgetAction = null;
+                      return act != null ? act : "";
+                  }}
+
+                  @JavascriptInterface
+                  public boolean speakThai(String text) {{
+                      if (text == null || text.trim().isEmpty()) return false;
+                      runOnUiThread(() -> {{
+                          ensureThaiTts();
+                          if (thaiTtsReady) {{
+                              speakChunksNative(text);
+                          }} else {{
+                              pendingSpeakText = text;
+                          }}
+                      }});
+                      return true;
+                  }}
+
+                  @JavascriptInterface
+                  public void stopSpeak() {{
+                      pendingSpeakText = null;
+                      runOnUiThread(() -> {{
+                          try {{
+                              if (thaiTts != null) thaiTts.stop();
+                          }} catch (Exception ignored) {{}}
+                      }});
+                  }}
+
+                  @JavascriptInterface
+                  public int getAppVersionCode() {{
+                      try {{
+                          android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                          return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+                      }} catch (Exception e) {{
+                          return 0;
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public String getAppVersionName() {{
+                      try {{
+                          android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                          return pi.versionName != null ? pi.versionName : "1.0.0";
+                      }} catch (Exception e) {{
+                          return "1.0.0";
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public void share(String text) {{
+                      MainActivity.this.runOnUiThread(() -> {{
+                          Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                          sendIntent.setType("text/plain");
+                          sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Path of Buddha");
+                          sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                          Intent chooser = Intent.createChooser(sendIntent, "แชร์แอป Path of Buddha");
+                          chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          startActivity(chooser);
+                      }});
+                  }}
+              }}
+          }}
+          '''
+
+            with open(os.path.join(pkg_dir, "MusicWidgetProvider.java"), "w", encoding="utf-8") as f:
+              f.write(widget_java)
+            with open(os.path.join(pkg_dir, "MediaPlaybackService.java"), "w", encoding="utf-8") as f:
+              f.write(service_java)
+            with open(ma_path, "w", encoding="utf-8") as f:
+              f.write(main_java)
+
+            checker_java = """          package __PKG__;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.job.JobInfo;
+          import android.app.job.JobParameters;
+          import android.app.job.JobScheduler;
+          import android.app.job.JobService;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.nio.charset.StandardCharsets;
+          import java.util.ArrayList;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Set;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class NewContentCheckService extends JobService {
+              private static final int JOB_ID = 4401;
+              private static final int NOTIF_ID = 2025;
+              private static final String CHANNEL_ID = "new_content_badge";
+              private static final String PREFS = "song_of_life_updates";
+              private static final String API_SONGS = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/songs";
+              private static final String API_DHAMMA = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/dhamma";
+              private static final String API_ARTICLES = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/articles";
+              private static final String PAGES_BASE = "https://poco34183-pixel.github.io/song-of-life/www/";
+
+              public static void scheduleJob(Context ctx) {
+                  try {
+                      JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                      if (js == null) return;
+                      ComponentName cn = new ComponentName(ctx, NewContentCheckService.class);
+                      JobInfo info = new JobInfo.Builder(JOB_ID, cn)
+                          .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                          .setPersisted(true)
+                          .setPeriodic(6L * 60L * 60L * 1000L)
+                          .build();
+                      js.schedule(info);
+                  } catch (Exception ignored) {}
+              }
+
+              public static void clearBadge(Context ctx) {
+                  try {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.cancel(NOTIF_ID);
+                  } catch (Exception ignored) {}
+              }
+
+              @Override
+              public boolean onStartJob(final JobParameters params) {
+                  new Thread(() -> {
+                      try {
+                          File bgRoot = new File(getFilesDir(), "bg_cache");
+                          if (!bgRoot.exists()) bgRoot.mkdirs();
+
+                          // 1. Update live_index.html and daily quote in background (Wi-Fi & mobile data)
+                          downloadFileAtomic(PAGES_BASE + "index.html?t=" + System.currentTimeMillis(),
+                              new File(getFilesDir(), "live_index.html"), 50000L);
+                          downloadFileAtomic(PAGES_BASE + "quote.txt?t=" + System.currentTimeMillis(),
+                              new File(bgRoot, "quote.txt"), 1L);
+
+                          SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                          boolean hasBaseline = sp.getBoolean("has_baseline", false);
+
+                          Set<String> prevSongs = new HashSet<>(sp.getStringSet("songs_set", new HashSet<>()));
+                          Set<String> prevDhamma = new HashSet<>(sp.getStringSet("dhamma_set", new HashSet<>()));
+                          Set<String> prevArticles = new HashSet<>(sp.getStringSet("articles_set", new HashSet<>()));
+
+                          // 2. Sync & pre-download songs (.mp3)
+                          Set<String> curSongs = new HashSet<>();
+                          int dlSongs = syncFolderFiles(API_SONGS, "songs", ".mp3", null, new File(bgRoot, "songs"), 10000L, curSongs);
+
+                          // 3. Sync & pre-download dhamma albums (subfolders with .mp3)
+                          Set<String> curDhamma = fetchDirs(API_DHAMMA);
+                          int dlDhamma = 0;
+                          for (String album : curDhamma) {
+                              String albumApi = API_DHAMMA + "/" + encodeSegment(album);
+                              String albumRel = "dhamma/" + album;
+                              File albumDir = new File(bgRoot, albumRel);
+                              Set<String> ignoredNames = new HashSet<>();
+                              dlDhamma += syncFolderFiles(albumApi, albumRel, ".mp3", null, albumDir, 10000L, ignoredNames);
+                          }
+
+                          // 4. Sync & pre-download articles (.txt / .md)
+                          Set<String> curArticles = new HashSet<>();
+                          int dlArticles = syncFolderFiles(API_ARTICLES, "articles", ".txt", ".md", new File(bgRoot, "articles"), 1L, curArticles);
+
+                          int newSongs = curSongs.isEmpty() ? 0 : countNew(prevSongs, curSongs);
+                          int newDhamma = curDhamma.isEmpty() ? 0 : countNew(prevDhamma, curDhamma);
+                          int newArticles = curArticles.isEmpty() ? 0 : countNew(prevArticles, curArticles);
+
+                          SharedPreferences.Editor ed = sp.edit();
+                          if (!curSongs.isEmpty()) ed.putStringSet("songs_set", curSongs);
+                          if (!curDhamma.isEmpty()) ed.putStringSet("dhamma_set", curDhamma);
+                          if (!curArticles.isEmpty()) ed.putStringSet("articles_set", curArticles);
+                          if (!hasBaseline && (!curSongs.isEmpty() || !curDhamma.isEmpty() || !curArticles.isEmpty())) {
+                              ed.putBoolean("has_baseline", true);
+                          }
+                          ed.apply();
+
+                          int totalNew = newSongs + newDhamma + newArticles;
+                          int totalDownloaded = dlSongs + dlDhamma + dlArticles;
+                          if (hasBaseline && (totalNew > 0 || totalDownloaded > 0)) {
+                              List<String> parts = new ArrayList<>();
+                              if (newSongs > 0) parts.add("เพลงใหม่ " + newSongs);
+                              if (newDhamma > 0) parts.add("อัลบั้มธรรมะใหม่ " + newDhamma);
+                              if (newArticles > 0) parts.add("บทความใหม่ " + newArticles);
+                              if (parts.isEmpty() && totalDownloaded > 0) {
+                                  parts.add("โหลดไฟล์ออฟไลน์เพิ่ม " + totalDownloaded + " รายการ");
+                              }
+                              postBadgeNotification(Math.max(1, totalNew + totalDownloaded), String.join(" • ", parts));
+                          }
+                      } catch (Exception ignored) {
+                      } finally {
+                          jobFinished(params, false);
+                      }
+                  }).start();
+                  return true;
+              }
+
+              @Override
+              public boolean onStopJob(JobParameters params) {
+                  return true;
+              }
+
+              private String encodeSegment(String s) {
+                  try {
+                      return URLEncoder.encode(s, "UTF-8").replace("+", "%20");
+                  } catch (Exception e) {
+                      return s;
+                  }
+              }
+
+              private int syncFolderFiles(String apiUrl, String relFolder, String ext1, String ext2, File destDir, long minBytes, Set<String> outNames) {
+                  int downloaded = 0;
+                  String body = httpGet(apiUrl);
+                  if (body.isEmpty()) return 0;
+                  try {
+                      if (!destDir.exists()) destDir.mkdirs();
+                      JSONArray arr = new JSONArray(body);
+                      for (int i = 0; i < arr.length(); i++) {
+                          JSONObject o = arr.getJSONObject(i);
+                          if (!"file".equals(o.optString("type", ""))) continue;
+                          String name = o.optString("name", "");
+                          String lower = name.toLowerCase();
+                          boolean match = (ext1 != null && lower.endsWith(ext1)) || (ext2 != null && lower.endsWith(ext2));
+                          if (!match || name.isEmpty() || name.contains("..")) continue;
+                          outNames.add(name);
+
+                          File target = new File(destDir, name);
+                          if (target.exists() && target.length() >= minBytes) continue;
+
+                          String pagesUrl = PAGES_BASE + encodePathSegments(relFolder) + "/" + encodeSegment(name);
+                          String dlUrl = o.optString("download_url", "");
+                          boolean ok = downloadFileAtomic(pagesUrl, target, minBytes);
+                          if (!ok && !dlUrl.isEmpty()) {
+                              ok = downloadFileAtomic(dlUrl, target, minBytes);
+                          }
+                          if (ok) downloaded++;
+                      }
+                  } catch (Exception ignored) {}
+                  return downloaded;
+              }
+
+              private String encodePathSegments(String relPath) {
+                  String[] parts = relPath.split("/");
+                  StringBuilder sb = new StringBuilder();
+                  for (int i = 0; i < parts.length; i++) {
+                      if (i > 0) sb.append("/");
+                      sb.append(encodeSegment(parts[i]));
+                  }
+                  return sb.toString();
+              }
+
+              private boolean downloadFileAtomic(String urlStr, File dest, long minBytes) {
+                  HttpURLConnection conn = null;
+                  File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
+                  try {
+                      File parent = dest.getParentFile();
+                      if (parent != null && !parent.exists()) parent.mkdirs();
+                      URL url = new URL(urlStr);
+                      conn = (HttpURLConnection) url.openConnection();
+                      conn.setInstanceFollowRedirects(true);
+                      conn.setRequestMethod("GET");
+                      conn.setRequestProperty("User-Agent", "SongOfLifeApp");
+                      conn.setConnectTimeout(15000);
+                      conn.setReadTimeout(30000);
+                      if (conn.getResponseCode() != 200) return false;
+                      try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(tmp)) {
+                          byte[] buf = new byte[8192];
+                          int n;
+                          while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
+                          fos.flush();
+                      }
+                      if (tmp.length() >= minBytes) {
+                          if (dest.exists()) dest.delete();
+                          return tmp.renameTo(dest);
+                      }
+                      tmp.delete();
+                      return false;
+                  } catch (Exception e) {
+                      if (tmp.exists()) tmp.delete();
+                      return false;
+                  } finally {
+                      if (conn != null) conn.disconnect();
+                  }
+              }
+
+              private int countNew(Set<String> prev, Set<String> cur) {
+                  int c = 0;
+                  for (String name : cur) {
+                      if (!prev.contains(name)) c++;
+                  }
+                  return c;
+              }
+
+              private String httpGet(String urlStr) {
+                  HttpURLConnection conn = null;
+                  try {
+                      URL url = new URL(urlStr);
+                      conn = (HttpURLConnection) url.openConnection();
+                      conn.setRequestMethod("GET");
+                      conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+                      conn.setRequestProperty("User-Agent", "SongOfLifeApp");
+                      conn.setConnectTimeout(10000);
+                      conn.setReadTimeout(10000);
+                      if (conn.getResponseCode() != 200) return "";
+                      InputStream is = conn.getInputStream();
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[4096];
+                      int n;
+                      while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+                      return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+                  } catch (Exception e) {
+                      return "";
+                  } finally {
+                      if (conn != null) conn.disconnect();
+                  }
+              }
+
+              private Set<String> fetchDirs(String apiUrl) {
+                  Set<String> out = new HashSet<>();
+                  String body = httpGet(apiUrl);
+                  if (body.isEmpty()) return out;
+                  try {
+                      JSONArray arr = new JSONArray(body);
+                      for (int i = 0; i < arr.length(); i++) {
+                          JSONObject o = arr.getJSONObject(i);
+                          if ("dir".equals(o.optString("type", ""))) {
+                              String name = o.optString("name", "");
+                              if (!name.isEmpty()) out.add(name);
+                          }
+                      }
+                  } catch (Exception ignored) {}
+                  return out;
+              }
+
+              private void postBadgeNotification(int count, String detail) {
+                  try {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID, "แจ้งเตือนเนื้อหาใหม่", NotificationManager.IMPORTANCE_DEFAULT);
+                          ch.setDescription("แสดงจุดแจ้งเตือนเมื่อมีเพลง บทความ หรือธรรมะใหม่");
+                          ch.setShowBadge(true);
+                          nm.createNotificationChannel(ch);
+                      }
+                      Intent openIntent = new Intent(this, MainActivity.class);
+                      openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                      PendingIntent pi = PendingIntent.getActivity(this, 10, openIntent, flags);
+
+                      Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                          ? new Notification.Builder(this, CHANNEL_ID)
+                          : new Notification.Builder(this);
+                      b.setSmallIcon(getApplicationInfo().icon)
+                          .setContentTitle("Path of Buddha อัปเดตพร้อมฟังแล้ว")
+                          .setContentText(detail + " ดาวน์โหลดไว้พร้อมฟังแล้วครับ")
+                          .setNumber(count)
+                          .setAutoCancel(true)
+                          .setContentIntent(pi);
+                      nm.notify(NOTIF_ID, b.build());
+                  } catch (Exception ignored) {}
+              }
+          }
+          """.replace("__PKG__", pkg_name)
+            with open(os.path.join(pkg_dir, "NewContentCheckService.java"), "w", encoding="utf-8") as f:
+              f.write(checker_java)
+            print("Native MusicWidgetProvider, gold-framed MediaPlaybackService, and MainActivity written successfully.")
+          EOF
+
+      - name: Apply custom app icon
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages -q pillow || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
+          python3 - << 'EOF'
+          import os, glob
+          from PIL import Image
+
+          candidates = [
+            "icon.png", "icon.jpg", "icon.jpeg",
+            "assets/icon.png", "assets/icon.jpg", "assets/icon.jpeg",
+            "15679.jpg"
+          ]
+          icon_path = next((p for p in candidates if os.path.exists(p)), None)
+          if not icon_path:
+            root_imgs = sorted(
+              glob.glob("*.png") + glob.glob("*.jpg") + glob.glob("*.jpeg") +
+              glob.glob("*.PNG") + glob.glob("*.JPG") + glob.glob("*.JPEG")
+            )
+            icon_path = root_imgs[0] if root_imgs else None
+
+          if not icon_path:
+            print("WARNING: No custom icon image found in repo root or assets/!")
+            raise SystemExit(0)
+
+          print(f"Using custom icon: {icon_path}")
+          img = Image.open(icon_path).convert("RGBA")
+
+          res_dir = "android/app/src/main/res"
+          legacy_sizes = {
+            "mipmap-mdpi": 48,
+            "mipmap-hdpi": 72,
+            "mipmap-xhdpi": 96,
+            "mipmap-xxhdpi": 144,
+            "mipmap-xxxhdpi": 192,
+          }
+          for folder, size in legacy_sizes.items():
+            out_dir = os.path.join(res_dir, folder)
+            os.makedirs(out_dir, exist_ok=True)
+            resized = img.resize((size, size), Image.Resampling.LANCZOS)
+            resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+            resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+
+          fg_sizes = {
+            "mipmap-mdpi": 108,
+            "mipmap-hdpi": 162,
+            "mipmap-xhdpi": 216,
+            "mipmap-xxhdpi": 324,
+            "mipmap-xxxhdpi": 432,
+          }
+          for folder, size in fg_sizes.items():
+            out_dir = os.path.join(res_dir, folder)
+            os.makedirs(out_dir, exist_ok=True)
+            canvas = Image.new("RGBA", (size, size), (8, 17, 40, 255))
+            inner = int(size * 0.72)
+            resized = img.resize((inner, inner), Image.Resampling.LANCZOS)
+            offset = (size - inner) // 2
+            canvas.paste(resized, (offset, offset), resized)
+            canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+          values_dir = os.path.join(res_dir, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#081128</color>\n</resources>\n')
+
+          anydpi_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <background android:drawable="@color/ic_launcher_background"/>\n'
+            '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+            '</adaptive-icon>\n'
+          )
+          for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+            with open(os.path.join(anydpi_dir, xml_name), "w", encoding="utf-8") as f:
+              f.write(adaptive_xml)
+
+          print("Custom Android icons and adaptive XML applied successfully.")
+          EOF
+
+      - name: Configure release signing and auto versionCode
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: ยังไม่ได้ตั้งค่า Secret KEYSTORE_BASE64 กรุณารัน create-keystore.yml และนำค่ามาใส่ก่อนครับ"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > android/app/release.keystore
+          python3 - << 'EOF'
+          import os, re
+
+          gradle_path = "android/app/build.gradle"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+            g = f.read()
+
+          run_num = os.environ.get("RUN_NUMBER", "1")
+          g = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", g, count=1)
+          g = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', g, count=1)
+
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+          if "signingConfigs" not in g:
+            g = g.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
+
+          g = re.sub(
+            r"(buildTypes\s*\{\s*release\s*\{)",
+            r"\1\n            signingConfig signingConfigs.release",
+            g,
+            count=1,
+          )
+
+          with open(gradle_path, "w", encoding="utf-8") as f:
+            f.write(g)
+          print(f"Release signing configured with versionCode={run_num}, versionName=1.0.{run_num}")
+          EOF
+
+      - name: Set Android launcher app name to Path of Buddha
+        run: |
+          python3 - << 'EOF'
+          import os, re
+          sp = "android/app/src/main/res/values/strings.xml"
+          if os.path.exists(sp):
+            with open(sp, "r", encoding="utf-8") as f:
+              s = f.read()
+            s = re.sub(r'<string name="app_name">[^<]*</string>', '<string name="app_name">Path of Buddha ทดสอบ</string>', s)
+            s = re.sub(r'<string name="title_activity_main">[^<]*</string>', '<string name="title_activity_main">Path of Buddha ทดสอบ</string>', s)
+            s = re.sub(r'<string name="package_name">[^<]*</string>', '<string name="package_name">com.songsoflife.dhamma.test</string>', s)
+            with open(sp, "w", encoding="utf-8") as f:
+              f.write(s)
+            print("Updated strings.xml app_name to Path of Buddha.")
+          EOF
+
+      - name: Force pure black splash and window background (no white flash)
+        run: |
+          mkdir -p android/app/src/main/res/values android/app/src/main/res/values-v31
+          python3 - << 'EOF'
+          import os
+
+          styles_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+                  <item name="colorPrimary">#000000</item>
+                  <item name="colorPrimaryDark">#000000</item>
+                  <item name="colorAccent">#fbbf24</item>
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:colorBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="AppTheme">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:colorBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+              </style>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="windowSplashScreenBackground">#000000</item>
+                  <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+              </style>
+          </resources>
+          """
+          styles_v31_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="android:windowSplashScreenBackground">#000000</item>
+                  <item name="windowSplashScreenBackground">#000000</item>
+                  <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+              </style>
+          </resources>
+          """
+          with open("android/app/src/main/res/values/styles.xml", "w", encoding="utf-8") as f:
+            f.write(styles_xml)
+          with open("android/app/src/main/res/values-v31/styles.xml", "w", encoding="utf-8") as f:
+            f.write(styles_v31_xml)
+          print("Applied pure black launch theme and Android 12+ splash background.")
+          EOF
+
+      - name: Build Signed Release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/dhamma-test.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: path-of-buddha-test-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish GitHub Release for Auto-Update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: v1.0.${{ github.run_number }}
+          body: |
+            • เปลี่ยนชื่อแอปเป็น Path of Buddha พร้อมหัวแอปใบโพธิ์สีทองเรียบหรู
+            • แก้ไขหน้าจอขาวตอนเปิดแอป เปิดขึ้นเป็นสีดำสนิททันที
+            • เปลี่ยนชื่อไฟล์ติดตั้งเป็น dhamma-test.apk ให้หาง่ายขึ้น
+            • อัปเดตหน้าแอปและข้อมูลเบื้องหลังแบบเงียบ ไม่เด้งข้อความรบกวน
+            • ไม่แจ้งเตือนอัปเดตซ้ำเมื่อลงเพลง ธรรมะ หรือบทความใหม่
+          files: |
+            android/app/build/outputs/apk/release/dhamma-test.apk
+            android/app/build/outputs/apk/release/app-release.apk
