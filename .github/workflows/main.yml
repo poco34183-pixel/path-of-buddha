@@ -820,7 +820,7 @@ jobs:
 
 
               private long lastOtaCheckMs = 0L;
-              private static final String LIVE_INDEX_URL = "https://poco34183-pixel.github.io/song-of-life/www/index.html";
+              private static final String LIVE_INDEX_URL = "https://raw.githubusercontent.com/poco34183-pixel/path-of-buddha/main/www/index.html";
 
               private void checkAndDownloadLiveIndex() {{
                   long now = System.currentTimeMillis();
@@ -1169,6 +1169,7 @@ jobs:
               private static final String API_DHAMMA = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/dhamma";
               private static final String API_ARTICLES = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/articles";
               private static final String PAGES_BASE = "https://poco34183-pixel.github.io/song-of-life/www/";
+              private static final String TEST_LIVE_INDEX_URL = "https://raw.githubusercontent.com/poco34183-pixel/path-of-buddha/main/www/index.html";
 
               public static void scheduleJob(Context ctx) {
                   try {
@@ -1199,7 +1200,7 @@ jobs:
                           if (!bgRoot.exists()) bgRoot.mkdirs();
 
                           // 1. Update live_index.html and daily quote in background (Wi-Fi & mobile data)
-                          downloadFileAtomic(PAGES_BASE + "index.html?t=" + System.currentTimeMillis(),
+                          downloadFileAtomic(TEST_LIVE_INDEX_URL + "?t=" + System.currentTimeMillis(),
                               new File(getFilesDir(), "live_index.html"), 50000L);
                           downloadFileAtomic(PAGES_BASE + "quote.txt?t=" + System.currentTimeMillis(),
                               new File(bgRoot, "quote.txt"), 1L);
