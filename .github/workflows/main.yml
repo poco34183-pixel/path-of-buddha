@@ -1638,9 +1638,9 @@ jobs:
       - name: Build Signed Release APK
         working-directory: android
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'testpass123' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'testkey' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'testpass123' }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
