@@ -184,7 +184,259 @@
       cursor: default;
     }
 
-  </style>
+  
+    /* === Fullscreen YouTube-style MV Player (Zero blur/glow) === */
+    #mvFsOverlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000000;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    #mvFsOverlay.is-compact {
+      background: rgba(0, 0, 0, 0.94);
+      padding: 16px 12px;
+    }
+    #mvFsStage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #mvFsOverlay.is-compact #mvFsStage {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border: 1.5px solid #fbbf24;
+      border-radius: 12px;
+    }
+    #mvFsOverlay.is-compact[data-orient="portrait"] #mvFsStage {
+      width: auto;
+      height: min(68vh, 520px);
+      aspect-ratio: 9 / 16;
+      max-width: 92vw;
+    }
+    #mMvVideoEl {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      display: block;
+      object-fit: contain;
+    }
+    #mvFsOverlay.is-fill #mMvVideoEl {
+      object-fit: cover;
+    }
+    .mv-fs-ui {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+    #mvFsOverlay.is-hide-ui .mv-fs-ui {
+      opacity: 0;
+    }
+    .mv-fs-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: max(12px, env(safe-area-inset-top)) 12px 14px 12px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: auto;
+    }
+    .mv-fs-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 12px max(12px, env(safe-area-inset-bottom)) 12px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: auto;
+    }
+    .mv-fs-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      pointer-events: none;
+    }
+    .mv-fs-center button {
+      pointer-events: auto;
+    }
+    .mv-fs-icon-btn {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      border-radius: 10px;
+      background: rgba(13, 14, 18, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: none;
+    }
+    .mv-fs-icon-btn:active {
+      background: rgba(251, 191, 36, 0.22);
+    }
+    .mv-fs-icon-btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .mv-fs-icon-btn.is-red {
+      border-color: #ff2b2b;
+      color: #ff4d4d;
+    }
+    .mv-fs-icon-btn.is-active {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.22);
+      color: #fbbf24;
+    }
+    .mv-fs-play-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.72);
+      border: 2px solid #fbbf24;
+      color: #fbbf24;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: none;
+    }
+    .mv-fs-skip-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1.5px solid rgba(251, 191, 36, 0.7);
+      color: #fde68a;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+      box-shadow: none;
+    }
+    .mv-fs-seek-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .mv-fs-time {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-width: 34px;
+      text-align: center;
+    }
+    #mvFsSeek {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.28);
+      outline: none;
+      cursor: pointer;
+    }
+    #mvFsSeek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ff2b2b;
+      border: 1.5px solid #fbbf24;
+      box-shadow: none;
+    }
+    .mv-fs-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+    .mv-fs-ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mv-fs-pill-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: rgba(13, 14, 18, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: none;
+    }
+    .mv-fs-pill-btn.is-active {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.22);
+      color: #fbbf24;
+    }
+    .mv-fs-badge-flash {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid #fbbf24;
+      color: #fde68a;
+      font-size: 12.5px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .mv-fs-badge-flash.show {
+      opacity: 1;
+    }
+</style>
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -7042,7 +7294,7 @@
 
     window.addEventListener("popstate", () => {
       if (modalOverlay.classList.contains("open")) {
-        if (document.getElementById("mMvPlayerWrap")) {
+        if (document.getElementById("mvFsOverlay") || document.getElementById("mMvPlayerWrap")) {
           if (typeof stopMvPlayerVideo === "function") stopMvPlayerVideo();
           openMvVideosModal();
           return;
@@ -8570,15 +8822,44 @@
       return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
 
+    let _mvFsHideTimer = null;
+    function _unlockMvOrientation() {
+      try {
+        if (screen && screen.orientation && typeof screen.orientation.unlock === "function") {
+          screen.orientation.unlock();
+        }
+      } catch (e) {}
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
     function stopMvPlayerVideo() {
+      if (_mvFsHideTimer) { clearTimeout(_mvFsHideTimer); _mvFsHideTimer = null; }
       const v = document.getElementById("mMvVideoEl");
       if (v) {
         try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
       }
+      const fsEl = document.getElementById("mvFsOverlay");
+      if (fsEl) fsEl.remove();
+      _unlockMvOrientation();
+    }
+
+    function _fmtMvSec(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      const h = Math.floor(m / 60);
+      if (h > 0) return `${h}:${String(m % 60).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      return `${m}:${String(r).padStart(2, "0")}`;
     }
 
     function openMvPlayer(mv, list, index) {
       if (!mv) return;
+      stopMvPlayerVideo();
       try { if (audio && !audio.paused) { audio.pause(); updatePlayState(false); } } catch (e) {}
       try { localStorage.setItem(MV_LAST_IDX_KEY, String(index || 0)); } catch (e) {}
       const total = Array.isArray(list) ? list.length : 1;
@@ -8586,62 +8867,348 @@
       const videoUrl = isDemo ? "" : mv.url;
       const sizeTxt = mv.size ? fmtMb(mv.size) : "";
 
-      modalTitle.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
-        <span style="color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(mv.title)}</span>
-        <span style="font-size:11.5px;font-weight:700;color:#ff4d4d;flex-shrink:0;">${index + 1}/${total}</span>
-      </div>`;
+      const overlay = document.createElement("div");
+      overlay.id = "mvFsOverlay";
+      overlay.setAttribute("data-orient", "portrait");
 
-      modalBody.innerHTML = `
-        <div id="mMvPlayerWrap" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <button type="button" id="mMvBackBtn" style="background:#0d0e12;border:1px solid #fbbf24;color:#fbbf24;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">← รายการ MV</button>
-            <span style="font-size:11px;font-weight:700;color:#34d399;white-space:nowrap;">${sizeTxt ? sizeTxt : "พร้อมรับชม"}</span>
-          </div>
-          <div class="mv-player-frame">
-            ${isDemo
-              ? `<div class="mv-thumb-placeholder">
-                   <div class="mv-play-circle" style="width:58px;height:40px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="9,6 19,12 9,18"/></svg></div>
-                   <div style="font-size:13px;font-weight:700;color:#fde68a;margin-top:4px;">พื้นที่เล่น MV ธรรมะ/บทเพลง 16:9</div>
-                   <div style="font-size:11.5px;color:#94a3b8;text-align:center;padding:0 16px;">อัปโหลดไฟล์ <strong style="color:#fbbf24;">.mp4</strong> ไว้ในโฟลเดอร์ <strong style="color:#fbbf24;">www/videos/</strong><br/>บน GitHub คลิปจะมาเล่นที่นี่อัตโนมัติครับ</div>
-                 </div>`
-              : `<video id="mMvVideoEl" src="${escapeHtml(videoUrl)}" controls autoplay playsinline preload="metadata" style="width:100%;height:100%;background:#000000;display:block;object-fit:contain;"></video>`
-            }
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button type="button" class="mv-mini-btn" id="mMvPrevBtn" ${index <= 0 ? "disabled" : ""}>‹ ก่อนหน้า</button>
-            ${isDemo
-              ? `<button type="button" class="mv-mini-btn is-red" id="mMvCopyBtn">วิธีอัปโหลด</button>`
-              : `<a class="mv-mini-btn is-red" href="${escapeHtml(videoUrl)}" download target="_blank" rel="noopener">ดาวน์โหลด</a>`
-            }
-            <button type="button" class="mv-mini-btn" id="mMvNextBtn" ${index >= total - 1 ? "disabled" : ""}>ถัดไป ›</button>
+      const svgPlay = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="7,4 20,12 7,20"/></svg>`;
+      const svgPause = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>`;
+      const svgExpand = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+      const svgShrink = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+      const svgVolOn = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      const svgVolOff = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      const svgFit = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="8 9 5 12 8 15"/><polyline points="16 9 19 12 16 15"/></svg>`;
+      const svgRotate = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/></svg>`;
+      const svgBack = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`;
+      const svgDl = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+
+      overlay.innerHTML = `
+        <div id="mvFsStage">
+          ${isDemo
+            ? `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;">
+                 <div class="mv-play-circle" style="width:60px;height:42px;">${svgPlay}</div>
+                 <div style="font-size:14px;font-weight:700;color:#fde68a;">ตัวอย่างหน้าจอเล่น MV เต็มจอ</div>
+                 <div style="font-size:12px;color:#94a3b8;">อัปโหลดไฟล์ <strong style="color:#fbbf24;">.mp4</strong> ไว้ใน <strong style="color:#fbbf24;">www/videos/</strong> บน GitHub</div>
+               </div>`
+            : `<video id="mMvVideoEl" src="${escapeHtml(videoUrl)}" autoplay playsinline preload="metadata"></video>`
+          }
+          <div id="mvFsFlash" class="mv-fs-badge-flash"></div>
+          <div class="mv-fs-ui" id="mvFsUi">
+            <div class="mv-fs-top">
+              <button type="button" class="mv-fs-icon-btn" id="mvFsBackBtn" aria-label="กลับ">${svgBack}</button>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13.5px;font-weight:700;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(mv.title)}</div>
+                <div style="font-size:11px;color:#cbd5e1;display:flex;gap:8px;align-items:center;">
+                  <span style="color:#ff4d4d;font-weight:700;">${index + 1}/${total}</span>
+                  ${sizeTxt ? `<span style="color:#34d399;font-weight:700;">${sizeTxt}</span>` : ""}
+                  <span id="mvFsOrientTag" style="color:#94a3b8;"></span>
+                </div>
+              </div>
+              ${isDemo
+                ? ``
+                : `<a class="mv-fs-icon-btn is-red" href="${escapeHtml(videoUrl)}" download target="_blank" rel="noopener" aria-label="ดาวน์โหลด">${svgDl}</a>`
+              }
+            </div>
+
+            ${isDemo ? `<div></div>` : `
+            <div class="mv-fs-center">
+              <button type="button" class="mv-fs-skip-btn" id="mvFsRwBtn" aria-label="ย้อนหลัง 10 วินาที">↺ 10</button>
+              <button type="button" class="mv-fs-play-btn" id="mvFsPlayBtn" aria-label="เล่นหรือหยุด">${svgPause}</button>
+              <button type="button" class="mv-fs-skip-btn" id="mvFsFfBtn" aria-label="ข้าม 10 วินาที">10 ↻</button>
+            </div>
+            `}
+
+            <div class="mv-fs-bottom">
+              ${isDemo ? `` : `
+              <div class="mv-fs-seek-row">
+                <span class="mv-fs-time" id="mvFsCurTime">0:00</span>
+                <input type="range" id="mvFsSeek" min="0" max="1000" value="0" step="1" aria-label="เลื่อนเวลา">
+                <span class="mv-fs-time" id="mvFsDurTime">0:00</span>
+              </div>
+              `}
+              <div class="mv-fs-ctrl-row">
+                <div class="mv-fs-ctrl-group">
+                  <button type="button" class="mv-fs-icon-btn" id="mMvPrevBtn" ${index <= 0 ? "disabled" : ""} aria-label="ก่อนหน้า">‹</button>
+                  <button type="button" class="mv-fs-icon-btn" id="mMvNextBtn" ${index >= total - 1 ? "disabled" : ""} aria-label="ถัดไป">›</button>
+                  ${isDemo ? `` : `<button type="button" class="mv-fs-icon-btn" id="mvFsMuteBtn" aria-label="เปิดหรือปิดเสียง">${svgVolOn}</button>`}
+                </div>
+                <div class="mv-fs-ctrl-group">
+                  ${isDemo ? `` : `
+                  <button type="button" class="mv-fs-pill-btn" id="mvFsSpeedBtn">1x</button>
+                  <button type="button" class="mv-fs-pill-btn" id="mvFsFitBtn" title="สลับพอดีจอ/เต็มจอ">${svgFit}<span id="mvFsFitLabel">พอดี</span></button>
+                  <button type="button" class="mv-fs-icon-btn" id="mvFsRotBtn" aria-label="หมุนจอ" title="หมุนแนวตั้ง/แนวนอน">${svgRotate}</button>
+                  `}
+                  <button type="button" class="mv-fs-icon-btn is-active" id="mvFsToggleBtn" aria-label="ย่อหรือขยายเต็มจอ" title="ย่อ/ขยายเต็มจอ">${svgShrink}</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       `;
 
-      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mMvPlayerClose">ปิด</button>`;
-      try { history.pushState({ view: "mvPlayer" }, ""); } catch (e) {}
+      document.body.appendChild(overlay);
       modalOverlay.classList.add("open");
+      try { history.pushState({ view: "mvPlayer" }, ""); } catch (e) {}
 
-      const goBackToList = () => { stopMvPlayerVideo(); openMvVideosModal(); };
-      document.getElementById("mMvBackBtn").addEventListener("click", goBackToList);
-      document.getElementById("mMvPlayerClose").addEventListener("click", goBackToList);
+      const flashEl = document.getElementById("mvFsFlash");
+      let flashTimer = null;
+      const showFlash = (txt) => {
+        if (!flashEl) return;
+        flashEl.textContent = txt;
+        flashEl.classList.add("show");
+        if (flashTimer) clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => flashEl.classList.remove("show"), 850);
+      };
+
+      const stage = document.getElementById("mvFsStage");
       const vidEl = document.getElementById("mMvVideoEl");
-      if (vidEl) {
-        vidEl.addEventListener("error", () => {
-          showToast("โหลดวิดีโอไม่สำเร็จ ลองกดปุ่มดาวน์โหลดหรือตรวจสอบไฟล์ .mp4 ครับ", true);
-        });
-      }
+      const playBtn = document.getElementById("mvFsPlayBtn");
+      const rwBtn = document.getElementById("mvFsRwBtn");
+      const ffBtn = document.getElementById("mvFsFfBtn");
+      const seekEl = document.getElementById("mvFsSeek");
+      const curEl = document.getElementById("mvFsCurTime");
+      const durEl = document.getElementById("mvFsDurTime");
+      const muteBtn = document.getElementById("mvFsMuteBtn");
+      const speedBtn = document.getElementById("mvFsSpeedBtn");
+      const fitBtn = document.getElementById("mvFsFitBtn");
+      const fitLabel = document.getElementById("mvFsFitLabel");
+      const rotBtn = document.getElementById("mvFsRotBtn");
+      const fsBtn = document.getElementById("mvFsToggleBtn");
+      const orientTag = document.getElementById("mvFsOrientTag");
 
-      const copyBtn = document.getElementById("mMvCopyBtn");
-      if (copyBtn) {
-        copyBtn.addEventListener("click", () => {
-          showToast("อัปโหลดไฟล์ .mp4 (ไม่เกิน 25 MB) ใน www/videos/ บน GitHub ครับ");
-        });
-      }
+      let isCompact = false;
+      let isFill = false;
+      let isManualLandscape = false;
+      let isSeeking = false;
+      const speeds = [1, 1.25, 1.5, 2, 0.75];
+      let speedIdx = 0;
+
+      const scheduleHideUi = () => {
+        if (_mvFsHideTimer) clearTimeout(_mvFsHideTimer);
+        if (vidEl && !vidEl.paused) {
+          _mvFsHideTimer = setTimeout(() => {
+            overlay.classList.add("is-hide-ui");
+          }, 3000);
+        }
+      };
+      const showUi = () => {
+        overlay.classList.remove("is-hide-ui");
+        scheduleHideUi();
+      };
+
+      const tryLockOrient = (mode) => {
+        try {
+          if (screen && screen.orientation && typeof screen.orientation.lock === "function") {
+            screen.orientation.lock(mode).catch(() => {});
+          }
+        } catch (e) {}
+      };
+      const tryNativeFs = (enter) => {
+        try {
+          if (enter) {
+            if (!document.fullscreenElement && overlay.requestFullscreen) {
+              overlay.requestFullscreen().catch(() => {});
+            }
+          } else {
+            if (document.fullscreenElement && document.exitFullscreen) {
+              document.exitFullscreen().catch(() => {});
+            }
+          }
+        } catch (e) {}
+      };
+
+      // Auto-fullscreen right when opened!
+      tryNativeFs(true);
+
+      const goBackToList = () => {
+        stopMvPlayerVideo();
+        openMvVideosModal();
+      };
+      document.getElementById("mvFsBackBtn").addEventListener("click", (e) => { e.stopPropagation(); goBackToList(); });
+
       const prevBtn = document.getElementById("mMvPrevBtn");
       const nextBtn = document.getElementById("mMvNextBtn");
-      if (prevBtn && index > 0) prevBtn.addEventListener("click", () => { stopMvPlayerVideo(); openMvPlayer(list[index - 1], list, index - 1); });
-      if (nextBtn && index < total - 1) nextBtn.addEventListener("click", () => { stopMvPlayerVideo(); openMvPlayer(list[index + 1], list, index + 1); });
+      if (prevBtn && index > 0) prevBtn.addEventListener("click", (e) => { e.stopPropagation(); openMvPlayer(list[index - 1], list, index - 1); });
+      if (nextBtn && index < total - 1) nextBtn.addEventListener("click", (e) => { e.stopPropagation(); openMvPlayer(list[index + 1], list, index + 1); });
+
+      if (fsBtn) {
+        fsBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          isCompact = !isCompact;
+          overlay.classList.toggle("is-compact", isCompact);
+          fsBtn.innerHTML = isCompact ? svgExpand : svgShrink;
+          fsBtn.classList.toggle("is-active", !isCompact);
+          if (isCompact) {
+            tryNativeFs(false);
+            _unlockMvOrientation();
+            showFlash("ย่อหน้าจอ");
+          } else {
+            tryNativeFs(true);
+            if (overlay.getAttribute("data-orient") === "landscape" || isManualLandscape) {
+              tryLockOrient("landscape");
+            }
+            showFlash("เต็มจอ");
+          }
+          showUi();
+        });
+      }
+
+      if (fitBtn) {
+        fitBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          isFill = !isFill;
+          overlay.classList.toggle("is-fill", isFill);
+          fitBtn.classList.toggle("is-active", isFill);
+          if (fitLabel) fitLabel.textContent = isFill ? "เต็มจอ" : "พอดี";
+          showFlash(isFill ? "ขยายเต็มจอ" : "ขนาดพอดีจอ");
+          showUi();
+        });
+      }
+
+      if (rotBtn) {
+        rotBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          isManualLandscape = !isManualLandscape;
+          tryLockOrient(isManualLandscape ? "landscape" : "portrait");
+          showFlash(isManualLandscape ? "หมุนแนวนอน" : "หมุนแนวตั้ง");
+          showUi();
+        });
+      }
+
+      if (vidEl) {
+        let lastTapTime = 0;
+        let lastTapX = 0;
+        if (stage) {
+          stage.addEventListener("click", (e) => {
+            if (e.target.closest(".mv-fs-top, .mv-fs-bottom, .mv-fs-center button")) return;
+            const now = Date.now();
+            const rect = stage.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            if (now - lastTapTime < 280 && Math.abs(x - lastTapX) < 120 && isFinite(vidEl.duration)) {
+              if (x < rect.width * 0.4) {
+                vidEl.currentTime = Math.max(0, vidEl.currentTime - 10);
+                showFlash("↺ -10 วิ");
+              } else if (x > rect.width * 0.6) {
+                vidEl.currentTime = Math.min(vidEl.duration, vidEl.currentTime + 10);
+                showFlash("+10 วิ ↻");
+              }
+              lastTapTime = 0;
+              showUi();
+              return;
+            }
+            lastTapTime = now;
+            lastTapX = x;
+            if (overlay.classList.contains("is-hide-ui")) showUi();
+            else overlay.classList.add("is-hide-ui");
+          });
+        }
+
+        vidEl.addEventListener("loadedmetadata", () => {
+          const vw = vidEl.videoWidth || 0;
+          const vh = vidEl.videoHeight || 0;
+          const isLandscape = vw >= vh && vw > 0;
+          overlay.setAttribute("data-orient", isLandscape ? "landscape" : "portrait");
+          if (orientTag) orientTag.textContent = isLandscape ? "แนวนอน" : "แนวตั้ง";
+          if (durEl) durEl.textContent = _fmtMvSec(vidEl.duration);
+          if (isLandscape && !isCompact) {
+            isManualLandscape = true;
+            tryLockOrient("landscape");
+          }
+          showUi();
+        });
+
+        vidEl.addEventListener("play", () => {
+          if (playBtn) playBtn.innerHTML = svgPause;
+          scheduleHideUi();
+        });
+        vidEl.addEventListener("pause", () => {
+          if (playBtn) playBtn.innerHTML = svgPlay;
+          overlay.classList.remove("is-hide-ui");
+          if (_mvFsHideTimer) clearTimeout(_mvFsHideTimer);
+        });
+        vidEl.addEventListener("ended", () => {
+          if (playBtn) playBtn.innerHTML = svgPlay;
+          overlay.classList.remove("is-hide-ui");
+        });
+        vidEl.addEventListener("timeupdate", () => {
+          if (curEl) curEl.textContent = _fmtMvSec(vidEl.currentTime);
+          if (!isSeeking && seekEl && isFinite(vidEl.duration) && vidEl.duration > 0) {
+            seekEl.value = String(Math.round((vidEl.currentTime / vidEl.duration) * 1000));
+          }
+        });
+        vidEl.addEventListener("error", () => {
+          overlay.classList.remove("is-hide-ui");
+          showToast("โหลดวิดีโอไม่สำเร็จ ลองกดปุ่มดาวน์โหลดหรือตรวจสอบไฟล์ .mp4 ครับ", true);
+        });
+
+        if (playBtn) {
+          playBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (vidEl.paused) vidEl.play().catch(() => {});
+            else vidEl.pause();
+            showUi();
+          });
+        }
+        if (rwBtn) {
+          rwBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            vidEl.currentTime = Math.max(0, (vidEl.currentTime || 0) - 10);
+            showFlash("↺ -10 วิ");
+            showUi();
+          });
+        }
+        if (ffBtn) {
+          ffBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const dur = isFinite(vidEl.duration) ? vidEl.duration : (vidEl.currentTime || 0) + 10;
+            vidEl.currentTime = Math.min(dur, (vidEl.currentTime || 0) + 10);
+            showFlash("+10 วิ ↻");
+            showUi();
+          });
+        }
+        if (seekEl) {
+          seekEl.addEventListener("input", (e) => {
+            e.stopPropagation();
+            isSeeking = true;
+            if (isFinite(vidEl.duration) && vidEl.duration > 0) {
+              const t = (parseFloat(seekEl.value) / 1000) * vidEl.duration;
+              if (curEl) curEl.textContent = _fmtMvSec(t);
+            }
+            showUi();
+          });
+          seekEl.addEventListener("change", (e) => {
+            e.stopPropagation();
+            if (isFinite(vidEl.duration) && vidEl.duration > 0) {
+              vidEl.currentTime = (parseFloat(seekEl.value) / 1000) * vidEl.duration;
+            }
+            isSeeking = false;
+            scheduleHideUi();
+          });
+        }
+        if (muteBtn) {
+          muteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            vidEl.muted = !vidEl.muted;
+            muteBtn.innerHTML = vidEl.muted ? svgVolOff : svgVolOn;
+            showFlash(vidEl.muted ? "ปิดเสียง" : "เปิดเสียง");
+            showUi();
+          });
+        }
+        if (speedBtn) {
+          speedBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            speedIdx = (speedIdx + 1) % speeds.length;
+            vidEl.playbackRate = speeds[speedIdx];
+            speedBtn.textContent = `${speeds[speedIdx]}x`;
+            showFlash(`ความเร็ว ${speeds[speedIdx]}x`);
+            showUi();
+          });
+        }
+
+        // Start playback & auto-hide timer
+        vidEl.play().catch(() => {});
+        showUi();
+      }
     }
 
     async function openMvVideosModal() {
