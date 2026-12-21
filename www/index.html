@@ -8503,8 +8503,8 @@
     // === ระบบ MV บทเพลง (เล่นไฟล์ .mp4 ตรงจาก GitHub www/videos/ ไม่มีโฆษณา 100%) ===
     const mvVideosBtn = document.getElementById("mvVideosBtn");
     const MV_API_URL = "https://api.github.com/repos/poco34183-pixel/path-of-buddha/contents/www/videos";
-    const MV_PAGES_BASE = "https://poco34183-pixel.github.io/path-of-buddha/www/videos/";
-    const MV_LIST_URL = "https://poco34183-pixel.github.io/path-of-buddha/www/videos.txt";
+    const MV_PAGES_BASE = "https://raw.githubusercontent.com/poco34183-pixel/path-of-buddha/main/www/videos/";
+    const MV_LIST_URL = "https://raw.githubusercontent.com/poco34183-pixel/path-of-buddha/main/www/videos.txt";
     const MV_CACHE_KEY = "sol_mv_github_cache_v2";
     const MV_LAST_IDX_KEY = "sol_mv_last_idx_v1";
 
@@ -8545,10 +8545,19 @@
       return out;
     }
 
+    function normalizeMvUrl(u) {
+      if (!u) return "";
+      return String(u).replace(
+        "https://poco34183-pixel.github.io/path-of-buddha/www/videos/",
+        "https://raw.githubusercontent.com/poco34183-pixel/path-of-buddha/main/www/videos/"
+      );
+    }
+
     function loadMvCache() {
       try {
         const parsed = JSON.parse(localStorage.getItem(MV_CACHE_KEY) || "[]");
-        return Array.isArray(parsed) ? parsed : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map((m) => (m && m.url ? Object.assign({}, m, { url: normalizeMvUrl(m.url) }) : m));
       } catch (e) { return []; }
     }
 
@@ -8586,13 +8595,13 @@
         <div id="mMvPlayerWrap" style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <button type="button" id="mMvBackBtn" style="background:#0d0e12;border:1px solid #fbbf24;color:#fbbf24;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">← รายการ MV</button>
-            <span style="font-size:11px;font-weight:700;color:#34d399;white-space:nowrap;">ไม่มีโฆษณา${sizeTxt ? " • " + sizeTxt : ""}</span>
+            <span style="font-size:11px;font-weight:700;color:#34d399;white-space:nowrap;">${sizeTxt ? sizeTxt : "พร้อมรับชม"}</span>
           </div>
           <div class="mv-player-frame">
             ${isDemo
               ? `<div class="mv-thumb-placeholder">
                    <div class="mv-play-circle" style="width:58px;height:40px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="9,6 19,12 9,18"/></svg></div>
-                   <div style="font-size:13px;font-weight:700;color:#fde68a;margin-top:4px;">พื้นที่เล่น MV ไม่มีโฆษณา 16:9</div>
+                   <div style="font-size:13px;font-weight:700;color:#fde68a;margin-top:4px;">พื้นที่เล่น MV ธรรมะ/บทเพลง 16:9</div>
                    <div style="font-size:11.5px;color:#94a3b8;text-align:center;padding:0 16px;">อัปโหลดไฟล์ <strong style="color:#fbbf24;">.mp4</strong> ไว้ในโฟลเดอร์ <strong style="color:#fbbf24;">www/videos/</strong><br/>บน GitHub คลิปจะมาเล่นที่นี่อัตโนมัติครับ</div>
                  </div>`
               : `<video id="mMvVideoEl" src="${escapeHtml(videoUrl)}" controls autoplay playsinline preload="metadata" style="width:100%;height:100%;background:#000000;display:block;object-fit:contain;"></video>`
@@ -8616,6 +8625,12 @@
       const goBackToList = () => { stopMvPlayerVideo(); openMvVideosModal(); };
       document.getElementById("mMvBackBtn").addEventListener("click", goBackToList);
       document.getElementById("mMvPlayerClose").addEventListener("click", goBackToList);
+      const vidEl = document.getElementById("mMvVideoEl");
+      if (vidEl) {
+        vidEl.addEventListener("error", () => {
+          showToast("โหลดวิดีโอไม่สำเร็จ ลองกดปุ่มดาวน์โหลดหรือตรวจสอบไฟล์ .mp4 ครับ", true);
+        });
+      }
 
       const copyBtn = document.getElementById("mMvCopyBtn");
       if (copyBtn) {
@@ -8634,12 +8649,12 @@
       closeDrawer();
       const cached = loadMvCache();
       modalTitle.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
-        <span style="color:#fbbf24;">MV บทเพลง</span>
+        <span style="color:#fbbf24;">MV ธรรมะ/บทเพลง</span>
         <span id="mMvStatus" style="font-size:12px;font-weight:700;color:#34d399;white-space:nowrap;">กำลังซิงก์...</span>
       </div>`;
       modalBody.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <span id="mMvSubtitle" style="font-size:11.5px;color:#94a3b8;">คลัง MV ไม่มีโฆษณา 100%</span>
+          <span id="mMvSubtitle" style="font-size:11.5px;color:#94a3b8;">แตะที่การ์ดเพื่อรับชมเต็มจอ</span>
           <span class="refresh-btn-wrap" id="mMvRefreshWrap">
             <button type="button" id="mMvRefreshBtn" class="refresh-btn">↻ รีเฟรช</button>
           </span>
@@ -8677,7 +8692,7 @@
         if (subEl) {
           subEl.textContent = isDemoMode
             ? "เลื่อนขึ้น-ลงดูตัวอย่างการ์ด MV ทั้งหมดได้ครับ"
-            : "ไม่มีโฆษณา 100% • เลื่อนดูและแตะรับชมได้ทันที";
+            : "เลื่อนดูและแตะเพื่อรับชมได้ทันที";
         }
 
         listEl.innerHTML = "";
@@ -8692,19 +8707,19 @@
                  <span style="width:52px;height:36px;border-radius:9px;background:#ff2b2b;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#ffffff;">
                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="9,6 19,12 9,18"/></svg>
                  </span>
-                 <span style="font-size:11.5px;color:#cbd5e1;font-weight:600;">ตัวอย่างหน้าคลิป (ไม่มีโฆษณา)</span>
+                 <span style="font-size:11.5px;color:#cbd5e1;font-weight:600;">ตัวอย่างหน้าคลิป MV</span>
                  <span class="mv-num-pill">#${idx + 1}</span>
                  <span class="mv-hd-pill">PREVIEW</span>
                </div>`
             : `<div style="position:relative;width:100%;aspect-ratio:16/9;background:#000000;overflow:hidden;">
-                 <video src="${escapeHtml(mv.url)}#t=1.0" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+                 <video src="${escapeHtml(mv.url)}#t=0.5" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;background:#0d0e12;pointer-events:none;"></video>
                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.22);">
                    <span style="width:52px;height:36px;border-radius:9px;background:#ff2b2b;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#ffffff;">
                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="9,6 19,12 9,18"/></svg>
                    </span>
                  </div>
                  <span class="mv-num-pill">#${idx + 1}</span>
-                 <span class="mv-hd-pill">ไม่มีโฆษณา</span>
+                 <span class="mv-hd-pill">MP4</span>
                </div>`;
 
           card.innerHTML = `
@@ -8754,7 +8769,16 @@
       };
 
       const syncMvs = async (isManual) => {
-        if (refBtn) refBtn.disabled = true;
+        if (refBtn) {
+          refBtn.disabled = true;
+          if (isManual) refBtn.textContent = "กำลังซิงก์...";
+        }
+        const statusEl = document.getElementById("mMvStatus");
+        if (isManual && statusEl) {
+          statusEl.textContent = "กำลังรีเฟรช...";
+          statusEl.style.color = "#fbbf24";
+        }
+        let apiErrMsg = "";
         try {
           const map = new Map();
           if (typeof fetchCatalog === "function") {
@@ -8773,25 +8797,27 @@
               }
             } catch (e) {}
           }
-          if (map.size === 0 || isManual) {
-            try {
-              const res = await fetch(`${MV_API_URL}?t=${Date.now()}`, { cache: "no-store" });
-              if (res.ok) {
-                const items = await res.json();
-                if (Array.isArray(items)) {
-                  items.forEach((it) => {
-                    if (it && it.type === "file" && /\.(mp4|webm|mov)$/i.test(it.name || "")) {
-                      map.set(it.name, {
-                        name: it.name,
-                        title: cleanMvTitle(it.name),
-                        url: MV_PAGES_BASE + encodeURIComponent(it.name),
-                        size: it.size || 0
-                      });
-                    }
-                  });
-                }
+          try {
+            const res = await fetch(`${MV_API_URL}?t=${Date.now()}`, { cache: "no-store" });
+            if (res.ok) {
+              const items = await res.json();
+              if (Array.isArray(items)) {
+                items.forEach((it) => {
+                  if (it && it.type === "file" && /\.(mp4|webm|mov)$/i.test(it.name || "")) {
+                    map.set(it.name, {
+                      name: it.name,
+                      title: cleanMvTitle(it.name),
+                      url: it.download_url || (MV_PAGES_BASE + encodeURIComponent(it.name)),
+                      size: it.size || 0
+                    });
+                  }
+                });
               }
-            } catch (e) {}
+            } else {
+              apiErrMsg = `เชื่อมต่อไม่สำเร็จ (${res.status})`;
+            }
+          } catch (e) {
+            apiErrMsg = "ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";
           }
           try {
             const tr = await fetch(`${MV_LIST_URL}?t=${Date.now()}`, { cache: "no-store" });
@@ -8805,16 +8831,35 @@
           if (merged.length > 0) {
             saveMvCache(merged);
             renderMvCards(merged, false);
-            if (isManual) showMvPop(`อัปเดต ${merged.length} MV`);
+            if (isManual) {
+              showMvPop(`อัปเดต ${merged.length} MV`);
+              if (typeof showToast === "function") showToast(`รีเฟรชแล้ว พบ ${merged.length} MV`);
+            }
           } else if (loadMvCache().length === 0) {
             renderMvCards(DEMO_MVS, true);
-            if (isManual) showMvPop("ยังไม่มีไฟล์ .mp4", false);
+            if (isManual) {
+              const msg = apiErrMsg || "ยังไม่มีไฟล์ .mp4 ใน www/videos/";
+              showMvPop(apiErrMsg ? "รีเฟรชไม่สำเร็จ" : "ยังไม่มีไฟล์ .mp4", !!apiErrMsg);
+              if (typeof showToast === "function") showToast(msg, !!apiErrMsg);
+            }
+          } else if (isManual) {
+            const cachedList = loadMvCache();
+            renderMvCards(cachedList, false);
+            const msg = apiErrMsg || `อัปเดตแล้ว พบ ${cachedList.length} MV`;
+            showMvPop(apiErrMsg ? "ใช้ข้อมูลเดิม" : `อัปเดต ${cachedList.length} MV`, !!apiErrMsg);
+            if (typeof showToast === "function") showToast(msg, !!apiErrMsg);
           }
         } catch (err) {
           if (loadMvCache().length === 0) renderMvCards(DEMO_MVS, true);
-          if (isManual) showMvPop("รีเฟรชไม่สำเร็จ", true);
+          if (isManual) {
+            showMvPop("รีเฟรชไม่สำเร็จ", true);
+            if (typeof showToast === "function") showToast("รีเฟรชไม่สำเร็จ ลองใหม่อีกครั้งครับ", true);
+          }
         } finally {
-          if (refBtn) refBtn.disabled = false;
+          if (refBtn) {
+            refBtn.disabled = false;
+            refBtn.textContent = "↻ รีเฟรช";
+          }
         }
       };
 
