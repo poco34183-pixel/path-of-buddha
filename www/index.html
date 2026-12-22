@@ -9621,135 +9621,129 @@
       return Array.isArray(tracks) ? tracks : [];
     }
 
-    async function openSongsOfLifeModal() {
-      if (typeof closeDrawer === "function") closeDrawer();
-      const pool = getMainSongsPool();
-      const curActive = typeof getCurrentActiveTrack === "function" ? getCurrentActiveTrack() : null;
+    async function openSongsOfLife() {
+  if (typeof closeDrawer === "function") closeDrawer();
 
-      modalTitle.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
-        <span style="display:inline-flex;align-items:center;gap:6px;color:#fbbf24;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="#fbbf24" style="flex-shrink:0;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-          <span>บทเพลงแห่งชีวิต</span>
-        </span>
-        <span id="mSolStatus" style="font-size:12px;font-weight:600;color:#34d399;white-space:nowrap;">${pool.length} เพลง</span>
-      </div>`;
+  modalTitle.innerHTML = `<div style="display:inline-flex;align-items:center;justify-content:space-between;width:100%;gap:8px;">
+    <span style="display:inline-flex;align-items:center;gap:6px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>บทเพลงแห่งชีวิต</span>
+    </span>
+    <span id="mSolStatus" style="font-size:11px;color:#fbbf24;">กำลังโหลดอัลบั้ม...</span>
+  </div>`;
 
-      modalBody.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-          <button type="button" id="mSolPickedBtn" style="display:none;width:calc(100% - 4px);margin:0 auto;align-items:center;gap:8px;padding:9px 13px;border-radius:11px;background:rgba(251,191,36,0.12);border:1.5px solid #fbbf24;color:#fde68a;font-family:inherit;cursor:pointer;text-align:left;box-shadow:none;" title="แตะเพื่อเล่นเพลงนี้">
-            <span id="mSolPickedNum" style="min-width:22px;font-size:14px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;"></span>
-            <span id="mSolPickedName" style="flex:1;min-width:0;font-size:14px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <span id="mSolPickedCd" class="mini-cd-icon" style="display:none;flex-shrink:0;" aria-hidden="true"></span>
-            <span id="mSolPickedDot" class="album-status-dots"></span>
-            <span style="font-size:12.5px;font-weight:700;color:#fbbf24;flex-shrink:0;">เล่น ›</span>
-          </button>
-        </div>
-        <div class="albums-wheel-wrap" style="height:min(48vh,320px);"><div id="mSolList" class="albums-wheel-list"></div></div>
-      `;
-      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mSolClose">ปิด</button>`;
-      try {
-        if (!history.state || history.state.view !== "songsOfLife") {
-          history.pushState({ view: "songsOfLife" }, "");
-        }
-      } catch (e) {}
-      modalOverlay.classList.add("open");
-      document.getElementById("mSolClose").addEventListener("click", closeModal);
+  modalBody.innerHTML = `<div id="mSolFoldersList" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;padding:4px 0;">
+    <div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังดึงรายชื่อโฟลเดอร์จาก media/MP3...</div>
+  </div>`;
 
-      const listEl = document.getElementById("mSolList");
-      const statusEl = document.getElementById("mSolStatus");
-      const pickedBtn = document.getElementById("mSolPickedBtn");
-      const pickedNum = document.getElementById("mSolPickedNum");
-      const pickedName = document.getElementById("mSolPickedName");
-      const pickedCd = document.getElementById("mSolPickedCd");
-      const pickedDot = document.getElementById("mSolPickedDot");
+  modalActions.innerHTML = `<button type="button" class="btn" id="mSolCloseBtn">ปิด</button>`;
+  try {
+    if (!history.state || history.state.view !== "songsOfLife") {
+      history.pushState({ view: "songsOfLife" }, "");
+    }
+  } catch (e) {}
+  modalOverlay.classList.add("open");
+  const closeBtn = document.getElementById("mSolCloseBtn");
+  if (closeBtn) closeBtn.onclick = () => closeModal();
 
-      if (!pool || pool.length === 0) {
-        if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:24px 8px;font-size:13px;">ยังไม่มีบทเพลงในคลังครับ</div>`;
+  const listEl = document.getElementById("mSolFoldersList");
+  const statusEl = document.getElementById("mSolStatus");
+
+  const apiBase = "https://api.github.com/repos/poco34183-pixel/path-of-buddha/contents";
+
+  const showFolderSongs = async (folderName) => {
+    if (statusEl) statusEl.textContent = folderName;
+    if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังโหลดเพลงใน "${folderName}"...</div>`;
+    try {
+      const res = await fetch(`${apiBase}/media/MP3/${encodeURIComponent(folderName)}`);
+      const files = await res.json();
+      const mp3s = Array.isArray(files) ? files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name)) : [];
+
+      if (!listEl) return;
+      listEl.innerHTML = "";
+
+      const backBtn = document.createElement("button");
+      backBtn.type = "button";
+      backBtn.className = "album-wheel-item";
+      backBtn.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#1e293b;border:1px solid #fbbf24;color:#fbbf24;cursor:pointer;text-align:left;";
+      backBtn.innerHTML = `<span>←</span><span>กลับไปหน้าโฟลเดอร์</span>`;
+      backBtn.onclick = () => openSongsOfLife();
+      listEl.appendChild(backBtn);
+
+      if (mp3s.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "text-align:center;color:#94a3b8;padding:16px 0;";
+        empty.textContent = "ยังไม่มีไฟล์เพลง MP3 ในอัลบั้มนี้";
+        listEl.appendChild(empty);
         return;
       }
 
-      // Check offline cache status for each song
-      let cachedCount = 0;
-      const cachedFlags = new Array(pool.length).fill(false);
-      if ("caches" in window) {
-        try {
-          for (let i = 0; i < pool.length; i++) {
-            const tr = pool[i];
-            if (!tr) continue;
-            if (!tr.isBuiltIn) { cachedFlags[i] = true; cachedCount++; continue; }
-            const u = (!/^https?:\/\//i.test(tr.url) && !String(tr.url || "").includes("%")) ? encodeURI(tr.url) : tr.url;
-            const hit = await caches.match(u);
-            if (hit) { cachedFlags[i] = true; cachedCount++; }
+      if (statusEl) statusEl.textContent = `${folderName} (${mp3s.length} เพลง)`;
+      mp3s.forEach((f, idx) => {
+        const title = f.name.replace(/\.mp3$/i, "");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "album-wheel-item";
+        btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.35);color:#f8fafc;cursor:pointer;text-align:left;";
+        btn.innerHTML = `<span style="display:flex;align-items:center;gap:10px;">
+          <span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
+          <span>${title}</span>
+        </span>
+        <span style="color:#fbbf24;font-size:12px;">เล่น ›</span>`;
+        btn.onclick = () => {
+          closeModal();
+          if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
+            const url = f.download_url;
+            const existIdx = tracks.findIndex(t => t.url === url || t.src === url);
+            if (existIdx >= 0) {
+              loadAndPlay(existIdx);
+            } else {
+              tracks.push({ title, name: title, url, src: url, isBuiltIn: false });
+              loadAndPlay(tracks.length - 1);
+            }
           }
-        } catch (e) {}
-      }
-      if (statusEl) {
-        const dotColor = cachedCount === pool.length ? "#34d399" : (cachedCount > 0 ? "#fbbf24" : "#ff4d4d");
-        statusEl.innerHTML = `<span style="color:${dotColor};">●</span> ${pool.length} เพลง (เก็บ ${cachedCount})`;
-      }
-
-      let activeWheelIdx = Math.max(0, pool.findIndex((t) => curActive && t && t.id === curActive.id));
-
-      const playSongAt = (idx) => {
-        if (typeof mainSongsSnapshot !== "undefined" && mainSongsSnapshot) {
-          returnToMainSongs();
-        }
-        closeModal();
-        loadAndPlay(idx);
-      };
-
-      const updatePicked = (idx) => {
-        const tr = pool[idx];
-        if (!tr || !pickedBtn) return;
-        activeWheelIdx = idx;
-        pickedBtn.style.display = "flex";
-        if (pickedNum) pickedNum.textContent = String(idx + 1);
-        if (pickedName) pickedName.textContent = tr.name || `เพลงที่ ${idx + 1}`;
-        const isPlayingThis = Boolean(curActive && tr.id === curActive.id);
-        if (pickedCd) {
-          pickedCd.style.display = isPlayingThis ? "inline-block" : "none";
-          pickedCd.classList.toggle("playing", isPlayingThis && audio && !audio.paused);
-        }
-        if (pickedDot) {
-          pickedDot.innerHTML = `<span class="track-status-dot ${cachedFlags[idx] ? "is-ready" : "is-missing"}"></span>`;
-        }
-        pickedBtn.onclick = () => playSongAt(idx);
-      };
-
-      if (listEl) {
-        listEl.innerHTML = "";
-        pool.forEach((tr, idx) => {
-          const isPlayingThis = Boolean(curActive && tr && tr.id === curActive.id);
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "album-wheel-item" + (isPlayingThis ? " is-active" : "");
-          btn.innerHTML = `
-            <span class="album-wheel-num" style="min-width:22px;font-size:13px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;">${idx + 1}</span>
-            <span class="album-wheel-name" style="flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isPlayingThis ? "#fbbf24" : "#f1f5f9"};font-weight:${isPlayingThis ? "700" : "500"};">${escapeHtml(tr.name || "")}</span>
-            ${isPlayingThis ? `<span class="mini-cd-icon${audio && !audio.paused ? " playing" : ""}" style="flex-shrink:0;" aria-hidden="true"></span>` : ""}
-            <span class="track-status-dot ${cachedFlags[idx] ? "is-ready" : "is-missing"}" style="flex-shrink:0;"></span>
-            <span class="album-wheel-open" style="flex-shrink:0;">เล่น ›</span>
-          `;
-          btn.addEventListener("click", () => playSongAt(idx));
-          listEl.appendChild(btn);
-        });
-
-        updatePicked(activeWheelIdx);
-        if (typeof attachWheelEffect === "function") {
-          attachWheelEffect(listEl, pool.length, (centerEl, realIdx) => {
-            const safeI = (typeof realIdx === "number" && realIdx >= 0 && realIdx < pool.length) ? realIdx : activeWheelIdx;
-            updatePicked(safeI);
-          });
-        }
-        // Center on active playing song
-        const targetItem = listEl.querySelectorAll(".album-wheel-item")[activeWheelIdx];
-        if (targetItem) {
-          setTimeout(() => {
-            try { targetItem.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) {}
-          }, 30);
-        }
-      }
+        };
+        listEl.appendChild(btn);
+      });
+    } catch (e) {
+      if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:16px 0;">โหลดเพลงไม่สำเร็จ กรุณาลองใหม่</div>`;
     }
+  };
+
+  try {
+    const res = await fetch(`${apiBase}/media/MP3`);
+    const items = await res.json();
+    const folders = Array.isArray(items) ? items.filter(it => it.type === "dir") : [];
+
+    if (!listEl) return;
+    listEl.innerHTML = "";
+
+    if (folders.length === 0) {
+      if (statusEl) statusEl.textContent = "0 อัลบั้ม";
+      listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3</div>`;
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = `${folders.length} อัลบั้ม`;
+    folders.forEach((folder, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "album-wheel-item";
+      btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.45);color:#f8fafc;cursor:pointer;text-align:left;";
+      btn.innerHTML = `<span style="display:flex;align-items:center;gap:10px;">
+        <span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
+        <span>📁 ${folder.name}</span>
+      </span>
+      <span style="color:#fbbf24;font-size:12px;">เปิด ›</span>`;
+      btn.onclick = () => showFolderSongs(folder.name);
+      listEl.appendChild(btn);
+    });
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "ผิดพลาด";
+    if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:16px 0;">ไม่สามารถเชื่อมต่อ GitHub เพื่อดึงอัลบั้มได้</div>`;
+  }
+}
+
 
     if (songsOfLifeBtn) {
       songsOfLifeBtn.addEventListener("click", openSongsOfLifeModal);
