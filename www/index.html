@@ -23,18 +23,16 @@
     }
 
     body {
-      /* เว้นระยะบน-ล่างอัตโนมัติตามรุ่นมือถือ ไม่ให้ทับนาฬิกาและปุ่มนำทาง */
-      padding-top: max(env(safe-area-inset-top, 0px), 34px);
-      padding-bottom: calc(152px + max(env(safe-area-inset-bottom, 0px), 24px));
+      padding-top: max(env(safe-area-inset-top, 0px), 16px);
+      padding-bottom: calc(170px + max(env(safe-area-inset-bottom, 0px), 16px));
     }
 
     /* Header */
     .header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 6px 12px 6px;
+      padding: 10px 14px 8px;
       position: sticky;
       top: 0;
       z-index: 50;
@@ -43,77 +41,79 @@
     }
 
     .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: #000000;
-      border: 1.5px solid #ff2b2b;
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #141414;
+      border: 1px solid #2c2c2e;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
       cursor: pointer;
       flex-shrink: 0;
-      text-decoration: none;
     }
 
-    .line-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      flex-shrink: 0;
-      text-decoration: none;
-      gap: 2px;
-    }
-
-    .line-sub {
-      color: #ff2b2b;
-      font-size: 8.5px;
-      font-weight: 700;
-      line-height: 1.05;
-      white-space: nowrap;
-      text-align: center;
+    .menu-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ff2b2b;
+      border: 1.5px solid #000;
     }
 
     .brand {
       text-align: center;
       flex: 1;
+      padding: 0 8px;
       min-width: 0;
-      padding: 2px 2px 0;
     }
 
-    .brand-title {
+    .brand-title-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       color: #d4af37;
-      font-size: clamp(14px, 4.4vw, 18px);
+      font-size: clamp(16px, 4.6vw, 20px);
       font-weight: 700;
-      letter-spacing: 0.4px;
-      line-height: 1.15;
+      letter-spacing: 0.6px;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .brand-sub {
       color: #e65100;
-      font-size: clamp(11px, 3vw, 12.5px);
+      font-size: clamp(12px, 3.2vw, 13.5px);
       margin-top: 2px;
-      letter-spacing: 0.3px;
-      white-space: nowrap;
+      letter-spacing: 0.4px;
     }
 
-    /* Navigation Buttons */
-    .nav-grid {
+    .brand-line {
+      margin: 4px auto 0;
+      width: 78%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #d4af37, transparent);
+      opacity: 0.85;
+    }
+
+    /* Row 1: 2 equal buttons */
+    .nav-grid-1 {
       display: grid;
-      grid-template-columns: 1fr 1.15fr 38px;
-      gap: 6px;
-      padding: 6px 12px 4px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 14px 6px;
     }
 
+    /* Row 2: 3 buttons */
     .nav-grid-2 {
       display: grid;
-      grid-template-columns: 0.85fr 1fr 1fr;
-      gap: 6px;
-      padding: 4px 12px 8px;
+      grid-template-columns: 0.95fr 1fr 1fr;
+      gap: 8px;
+      padding: 4px 14px 10px;
     }
 
     .pill-btn {
@@ -121,18 +121,24 @@
       background: #0a0a0a;
       border: 1.2px solid #8c6d1f;
       color: #f4d06f;
-      border-radius: 10px;
-      padding: 8px 6px;
-      font-size: clamp(11.5px, 3.3vw, 13px);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: clamp(12.5px, 3.5vw, 14px);
       font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 6px;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .pill-btn.green {
+      background: #07190e;
+      border-color: #16a34a;
+      color: #4ade80;
     }
 
     .pill-btn.active {
@@ -140,47 +146,31 @@
       background: #171206;
     }
 
-    .dl-btn {
-      width: 38px;
-      background: #07190e;
-      border: 1.2px solid #16a34a;
-      color: #4ade80;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    /* Red Notification Dot on MV */
     .mv-dot {
       position: absolute;
       top: 4px;
-      right: 5px;
-      width: 7px;
-      height: 7px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #ff2b2b;
+      background: #22c55e;
       border: 1px solid #000;
-      display: none;
     }
-    .mv-dot.show { display: block; }
 
     /* Section Header */
     .sec-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 14px 6px;
+      padding: 4px 16px 8px;
     }
 
     .sec-title {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       color: #f4d06f;
-      font-size: clamp(13px, 3.6vw, 14.5px);
+      font-size: clamp(14px, 3.8vw, 15.5px);
       font-weight: 700;
     }
 
@@ -189,20 +179,20 @@
       color: #4ade80;
       border: 1px solid #16a34a;
       border-radius: 99px;
-      padding: 1px 8px;
-      font-size: 10.5px;
+      padding: 2px 10px;
+      font-size: 11px;
       white-space: nowrap;
     }
 
     /* Marquee Quote */
     .quote-bar {
-      margin: 4px 12px 8px;
+      margin: 2px 14px 10px;
       border: 1px solid #6b5317;
-      border-radius: 10px;
-      padding: 6px 8px;
+      border-radius: 12px;
+      padding: 7px 10px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       background: #090804;
       overflow: hidden;
     }
@@ -212,7 +202,7 @@
       overflow: hidden;
       white-space: nowrap;
       color: #f4d06f;
-      font-size: 12px;
+      font-size: 13px;
     }
 
     .quote-text {
@@ -230,8 +220,8 @@
       border: 1px solid #fbbf24;
       color: #fbbf24;
       border-radius: 99px;
-      padding: 1px 7px;
-      font-size: 10px;
+      padding: 2px 9px;
+      font-size: 11px;
       flex-shrink: 0;
     }
 
@@ -251,141 +241,113 @@
     .track-list {
       position: relative;
       z-index: 1;
-      padding: 0 12px;
+      padding: 0 14px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
 
     .track-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 11px;
-      background: rgba(18, 18, 18, 0.74);
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(18, 18, 18, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .track-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex: 1;
       min-width: 0;
     }
 
-    .track-num { color: #9ca3af; font-size: 12px; width: 16px; text-align: center; flex-shrink: 0; }
-    .track-name { color: #f3f4f6; font-size: clamp(12.5px, 3.5vw, 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dot-ok { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; margin-right: 4px; flex-shrink: 0; }
-    .track-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .track-num { color: #9ca3af; font-size: 13px; width: 18px; text-align: center; }
+    .track-name { color: #f3f4f6; font-size: clamp(13.5px, 3.8vw, 15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; margin-right: 6px; }
+    .track-actions { display: flex; align-items: center; gap: 6px; }
 
     .mini-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
       background: #141414;
       border: 1px solid #262626;
       color: #9ca3af;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 13px;
     }
 
-    /* Bottom Player (ไม่ทับปุ่มควบคุม Android) */
+    /* Bottom Player */
     .player {
       position: fixed;
-      left: 8px;
-      right: 8px;
-      bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+      left: 10px;
+      right: 10px;
+      bottom: max(env(safe-area-inset-bottom, 0px), 12px);
       background: rgba(16, 16, 18, 0.96);
       border: 1px solid #2d2d30;
-      border-radius: 16px;
-      padding: 10px 12px;
+      border-radius: 18px;
+      padding: 12px 14px;
       z-index: 40;
       backdrop-filter: blur(10px);
     }
 
-    .player-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
     .disc {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: radial-gradient(circle, #fbbf24 14%, #000 16%, #1f2937 45%, #d4af37 52%, #000 58%);
       border: 1.5px solid #fbbf24;
       flex-shrink: 0;
     }
+
     .player-info { flex: 1; min-width: 0; }
-    .player-title { color: #f5f5f5; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .player-sub { color: #9ca3af; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .progress-bar {
-      width: 100%; height: 3.5px; background: #2d2d30; border-radius: 99px;
-      margin: 9px 0 4px; position: relative;
-    }
-    .progress-fill { width: 0%; height: 100%; background: #fbbf24; border-radius: 99px; }
-    .controls {
-      display: flex; align-items: center; justify-content: space-around; margin-top: 4px;
-      font-size: 15px;
-    }
-    .play-main {
-      width: 42px; height: 42px; border-radius: 50%;
-      background: #fbbf24; color: #000; border: none;
-      display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
+    .player-title { color: #f5f5f5; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-sub { color: #9ca3af; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .fs-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: 6px 0 4px;
     }
 
-    /* MV Modal */
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.94);
-      z-index: 100; display: none; flex-direction: column;
-      padding: max(env(safe-area-inset-top, 0px), 34px) 12px max(env(safe-area-inset-bottom, 0px), 24px);
+    .fs-btn {
+      border: 1px solid #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border-radius: 99px;
+      padding: 2px 10px;
+      font-size: 11px;
+      cursor: pointer;
     }
-    .modal.open { display: flex; }
-    .modal-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding-bottom: 10px; border-bottom: 1px solid #262626;
+
+    .progress-bar {
+      width: 100%; height: 4px; background: #2d2d30; border-radius: 99px;
+      margin: 4px 0 6px; position: relative;
     }
-    .mv-list {
-      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 0;
+    .progress-fill { width: 0%; height: 100%; background: #fbbf24; border-radius: 99px; }
+
+    .controls {
+      display: flex; align-items: center; justify-content: space-around; margin-top: 6px;
+      font-size: 16px;
     }
-    .mv-card {
-      background: #000000;
-      border: 1.2px solid #8c6d1f;
-      border-radius: 14px;
-      overflow: hidden;
-      position: relative;
-    }
-    .mv-stage {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #000000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .mv-stage video {
-      width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 2;
-      background: transparent;
-    }
-    .mv-loader {
-      position: absolute; inset: 0; background: #000000;
-      display: flex; align-items: center; justify-content: center; z-index: 1;
-    }
-    .badge-new {
-      position: absolute; top: 8px; left: 8px; z-index: 5;
-      background: #dc2626; color: #fff; border: 1px solid #fbbf24;
-      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
-    }
-    .mv-foot {
-      padding: 10px 12px;
-      display: flex; align-items: center; justify-content: space-between;
-      color: #f4d06f; font-size: 14px; font-weight: 600;
-    }
-    .close-btn {
-      background: #1f2937; color: #fff; border: 1px solid #4b5563;
-      padding: 6px 14px; border-radius: 10px; font-size: 12.5px; cursor: pointer;
+
+    .play-main {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #fbbf24; color: #000; border: none;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer;
     }
   </style>
 </head>
@@ -393,7 +355,7 @@
 
   <!-- Background Line-Art Buddha -->
   <div class="bg-buddha">
-    <svg width="210" height="315" viewBox="0 0 200 300" fill="none" stroke="#d4af37" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="220" height="330" viewBox="0 0 200 300" fill="none" stroke="#d4af37" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="100" cy="46" r="24" opacity="0.6"/>
       <path d="M90 24 Q100 4 110 24"/>
       <circle cx="100" cy="48" r="14"/>
@@ -409,9 +371,9 @@
 
   <!-- Header -->
   <header class="header">
-    <!-- Left Menu Button: crisp red border -->
-    <button class="icon-btn" onclick="alert('เมนูหลัก')" aria-label="เมนู">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round">
+    <button class="icon-btn" aria-label="เมนู">
+      <span class="menu-dot"></span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
         <line x1="4" y1="7" x2="20" y2="7"></line>
         <line x1="4" y1="12" x2="20" y2="12"></line>
         <line x1="4" y1="17" x2="20" y2="17"></line>
@@ -419,35 +381,33 @@
     </button>
 
     <div class="brand">
-      <div class="brand-title">PATH OF BUDDHA</div>
+      <div class="brand-title-row">
+        <span>&#x1F343;</span>
+        <span>PATH OF BUDDHA</span>
+      </div>
       <div class="brand-sub">เส้นทางแห่งพุทธะ</div>
+      <div class="brand-line"></div>
     </div>
 
-    <!-- Right LINE Button: crisp red border, BLACK icon with GOLD border & RED text -->
-    <a class="line-wrap" href="https://line.me/ti/g2/" target="_blank" rel="noopener noreferrer" aria-label="LINE ธรรมะ คติธรรม">
-      <div class="icon-btn">
-        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
-          <path d="M18 5C10.27 5 4 10.12 4 16.43c0 5.65 4.98 10.39 11.71 11.29.46.1 1.08.31 1.24.71.14.36.09.92.04 1.28l-.2 1.19c-.06.36-.28 1.41 1.24.77 1.52-.64 8.21-4.83 11.2-8.28C31.26 21.1 32 18.88 32 16.43 32 10.12 25.73 5 18 5z"
-                fill="#000000" stroke="#fbbf24" stroke-width="2"/>
-          <text x="18" y="19.5" text-anchor="middle" fill="#ff2b2b" font-size="8.6" font-weight="900" font-family="Arial, sans-serif">LINE</text>
-        </svg>
-      </div>
-      <span class="line-sub">ธรรมะ คติธรรม</span>
-    </a>
+    <button class="icon-btn" aria-label="ตั้งเวลาปิด">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="8"></circle>
+        <path d="M12 9v4l2 2"></path>
+        <path d="M9 2h6"></path>
+      </svg>
+    </button>
   </header>
 
-  <!-- Navigation Buttons -->
-  <div class="nav-grid">
-    <button class="pill-btn active">อัลบั้มธรรมะ</button>
-    <button class="pill-btn">♪ บทเพลงแห่งชีวิต</button>
-    <button class="dl-btn" aria-label="ดาวน์โหลด">⬇</button>
+  <!-- Row 1 -->
+  <div class="nav-grid-1">
+    <button class="pill-btn active">&#x1F4C1; อัลบั้มธรรมะ</button>
+    <button class="pill-btn green">&#x2B07; เลือกโหลดออฟไลน์</button>
   </div>
+
+  <!-- Row 2 -->
   <div class="nav-grid-2">
-    <button class="pill-btn" onclick="openMV()">
-      MV
-      <span class="mv-dot" id="mvDot"></span>
-    </button>
-    <button class="pill-btn">บทความ</button>
+    <button class="pill-btn">MV</button>
+    <button class="pill-btn">&#x1F4D6; บทความ <span class="mv-dot"></span></button>
     <button class="pill-btn">+ ♪ MP3</button>
   </div>
 
@@ -455,21 +415,21 @@
   <div class="sec-head">
     <div class="sec-title">
       <span>เพลงของฉัน</span>
-      <span class="status-pill">พร้อมฟังออฟไลน์</span>
+      <span class="status-pill">กำลังเก็บ 5/50</span>
     </div>
-    <span style="color:#d1d5db;font-size:12px;" id="trackCount">25 เพลง</span>
+    <span style="color:#d1d5db;font-size:13px;">25 เพลง</span>
   </div>
 
   <!-- Marquee Quote -->
   <div class="quote-bar">
     <span style="color:#fbbf24;font-size:15px;">❝</span>
     <div class="quote-scroll">
-      <span class="quote-text">จงใช้ชีวิตให้เหมือนดอกไม้ในป่าลึก ที่มันไม่เคยมีใครรดน้ำ ไม่เคยมีใครดูแล แต่มันกลับเติบโตได้อย่างสวยงาม</span>
+      <span class="quote-text">จงใช้ชีวิต ให้เหมือนดอกไม้ในป่าลึก ที่มันไม่เคยมีใครรดน้ำ ไม่เคยมีใครดูแล</span>
     </div>
     <span class="tap-badge">แตะ</span>
   </div>
 
-  <!-- Sample Track List -->
+  <!-- Track List -->
   <div class="track-list">
     <div class="track-item">
       <div class="track-left"><span class="track-num">1</span><span class="track-name">01 มุมสงบภายในใจ</span></div>
@@ -477,14 +437,6 @@
     </div>
     <div class="track-item">
       <div class="track-left"><span class="track-num">2</span><span class="track-name">02 ดั่งสายน้ำ</span></div>
-      <div class="track-actions"><span class="dot-ok"></span><div class="mini-btn">♥</div><div class="mini-btn">⋮</div></div>
-    </div>
-    <div class="track-item">
-      <div class="track-left"><span class="track-num">3</span><span class="track-name">03 สุดท้ายก็ว่างเปล่า</span></div>
-      <div class="track-actions"><span class="dot-ok"></span><div class="mini-btn">♥</div><div class="mini-btn">⋮</div></div>
-    </div>
-    <div class="track-item">
-      <div class="track-left"><span class="track-num">4</span><span class="track-name">04 เกมส์ชีวิต</span></div>
       <div class="track-actions"><span class="dot-ok"></span><div class="mini-btn">♥</div><div class="mini-btn">⋮</div></div>
     </div>
   </div>
@@ -497,11 +449,15 @@
         <div class="player-title">ยังไม่ได้เลือกเพลง</div>
         <div class="player-sub">เลือกธรรมะหรือบทเพลง...</div>
       </div>
+      <div class="mini-btn">🔖</div>
       <div class="mini-btn">♥</div>
       <div class="mini-btn">⋮</div>
     </div>
+    <div class="fs-row">
+      <button class="fs-btn">↗ เต็มจอ</button>
+    </div>
     <div class="progress-bar"><div class="progress-fill"></div></div>
-    <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#9ca3af;">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#9ca3af;">
       <span>0:00</span><span>0:00</span>
     </div>
     <div class="controls">
@@ -511,71 +467,5 @@
     </div>
   </div>
 
-  <!-- MV Modal -->
-  <div class="modal" id="mvModal">
-    <div class="modal-head">
-      <div style="color:#f4d06f;font-size:16px;font-weight:700;">MV ธรรมะ/บทเพลง</div>
-      <button class="close-btn" onclick="closeMV()">ปิด</button>
-    </div>
-    <div class="mv-list" id="mvList"></div>
-  </div>
-
-  <script>
-    const mvData = [
-      { id: 'mv_new_2', title: 'คำว่าเพื่อนกัน', src: '', isNew: true },
-      { id: 'mv_new_1', title: 'มุมสงบภายในใจ', src: '', isNew: false }
-    ];
-
-    const SEEN_KEY = 'pob_seen_mv_latest';
-    const buddhaSvg = `
-      <svg width="86" height="128" viewBox="0 0 200 300" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.72">
-        <circle cx="100" cy="46" r="24" opacity="0.6"/>
-        <path d="M90 24 Q100 4 110 24"/>
-        <circle cx="100" cy="48" r="14"/>
-        <path d="M68 86 Q100 70 132 86 L138 168 L124 238 L76 238 L62 168 Z"/>
-        <path d="M78 86 Q100 130 122 86"/>
-        <ellipse cx="100" cy="248" rx="46" ry="12"/>
-      </svg>`;
-
-    function cleanTitle(name) {
-      return String(name || '').replace(/^(EP\s*\d+\s*[-:.]?\s*|#\d+\s*)/i, '').trim();
-    }
-
-    function checkNewMV() {
-      if (!mvData.length) return;
-      if (localStorage.getItem(SEEN_KEY) !== mvData[0].id) {
-        document.getElementById('mvDot').classList.add('show');
-      }
-    }
-
-    function renderMV() {
-      const box = document.getElementById('mvList');
-      box.innerHTML = mvData.map((m, idx) => `
-        <div class="mv-card">
-          ${idx === 0 || m.isNew ? '<span class="badge-new">ใหม่</span>' : ''}
-          <div class="mv-stage">
-            <div class="mv-loader">${buddhaSvg}</div>
-            ${m.src ? `<video controls preload="metadata" playsinline src="${m.src}"></video>` : ''}
-          </div>
-          <div class="mv-foot"><span>${cleanTitle(m.title)}</span></div>
-        </div>
-      `).join('');
-    }
-
-    function openMV() {
-      renderMV();
-      document.getElementById('mvModal').classList.add('open');
-      if (mvData.length) {
-        localStorage.setItem(SEEN_KEY, mvData[0].id);
-        document.getElementById('mvDot').classList.remove('show');
-      }
-    }
-
-    function closeMV() {
-      document.getElementById('mvModal').classList.remove('open');
-    }
-
-    checkNewMV();
-  </script>
 </body>
 </html>
