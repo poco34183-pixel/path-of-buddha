@@ -9775,8 +9775,15 @@
         row.className = "album-wheel-item";
         row.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.35);color:#f8fafc;gap:8px;";
 
-        const curTrack = (typeof tracks !== "undefined" && typeof currentIndex !== "undefined" && currentIndex >= 0) ? tracks[currentIndex] : null;
-        const isThisPlaying = (curTrack && curTrack.url === f.download_url) || (typeof audio !== "undefined" && audio && audio.src === f.download_url);
+                const curTrack = (typeof tracks !== "undefined" && typeof currentIndex !== "undefined" && currentIndex >= 0) ? tracks[currentIndex] : null;
+        const audioSrc = (typeof audio !== "undefined" && audio && audio.src) ? audio.src : "";
+        let isThisPlaying = false;
+        try {
+          isThisPlaying = (curTrack && curTrack.url === f.download_url)
+            || (audioSrc && (audioSrc === f.download_url || decodeURI(audioSrc) === decodeURI(f.download_url)));
+        } catch (e) {
+          isThisPlaying = (audioSrc === f.download_url);
+        }
         const isPaused = (typeof audio !== "undefined" && audio && audio.paused);
         const cdHtml = (isThisPlaying && !isPaused) ? `<span class="sol-gold-cd"></span>` : "";
 
