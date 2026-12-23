@@ -9633,7 +9633,7 @@
   </div>`;
 
   modalBody.innerHTML = `<div id="mSolFoldersList" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;padding:4px 0;">
-    <div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังดึงรายชื่อโฟลเดอร์จาก media/MV/MP3...</div>
+    <div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังดึงรายชื่อโฟลเดอร์จาก media/MP3...</div>
   </div>`;
 
   modalActions.innerHTML = `<button type="button" class="btn" id="mSolCloseBtn">ปิด</button>`;
@@ -9655,7 +9655,7 @@
     if (statusEl) statusEl.textContent = folderName;
     if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังโหลดเพลงใน "${folderName}"...</div>`;
     try {
-      const res = await fetch(`${apiBase}/media/MV/MP3/${encodeURIComponent(folderName)}`);
+      const res = await fetch(`${apiBase}/media/MP3/${encodeURIComponent(folderName)}`);
       const files = await res.json();
       const mp3s = Array.isArray(files) ? files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name)) : [];
 
@@ -9711,7 +9711,7 @@
   };
 
   try {
-    const res = await fetch(`${apiBase}/media/MV/MP3`);
+    const res = await fetch(`${apiBase}/media/MP3`);
     const items = await res.json();
     const folders = Array.isArray(items) ? items.filter(it => it.type === "dir") : [];
 
@@ -9720,7 +9720,7 @@
 
     if (folders.length === 0) {
       if (statusEl) statusEl.textContent = "0 อัลบั้ม";
-      listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MV/MP3</div>`;
+      listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3</div>`;
       return;
     }
 
