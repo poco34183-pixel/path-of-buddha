@@ -9787,31 +9787,30 @@ function showBackToMainBtn(show) {
       "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
     ].join(";");
 
-    backBtn.onclick = () => {
+        backBtn.onclick = () => {
       // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงเล่นต่อ)
       window.__activeFolderTracks = null;
       window.__activeFolderName = null;
 
-      if (typeof returnToMainSongs === "function") {
-        returnToMainSongs();
-      } else if (typeof window.__mainSongsBackup !== "undefined" && Array.isArray(window.__mainSongsBackup) && typeof tracks !== "undefined") {
+      if (typeof window.__mainSongsBackup !== "undefined" && Array.isArray(window.__mainSongsBackup) && typeof tracks !== "undefined") {
         tracks.length = 0;
         window.__mainSongsBackup.forEach(t => tracks.push(t));
-        if (typeof renderTracks === "function") renderTracks();
-        else if (typeof renderPlaylist === "function") renderPlaylist();
-      } else if (typeof mainSongsSnapshot !== "undefined" && Array.isArray(mainSongsSnapshot) && typeof tracks !== "undefined") {
-        tracks.length = 0;
-        mainSongsSnapshot.forEach(t => tracks.push(t));
-        if (typeof renderTracks === "function") renderTracks();
-        else if (typeof renderPlaylist === "function") renderPlaylist();
       }
 
-      // 2. ซ่อนปุ่มกลับ
+      // 2. บังคับสลับมุมมองกลับมาหน้า "เพลงของฉัน"
+      if (typeof activeView !== "undefined") activeView = "mySongs";
+      if (typeof selectedGroupFilter !== "undefined") selectedGroupFilter = null;
+      if (typeof playlistTitleEl !== "undefined" && playlistTitleEl) playlistTitleEl.textContent = "เพลงของฉัน";
+      if (typeof updateDrawerUI === "function") updateDrawerUI();
+      if (typeof renderPlaylist === "function") renderPlaylist();
+
+      // 3. ซ่อนปุ่มกลับ
       backBtn.style.display = "none";
 
-      // 3. แสดงจุดไฟสถานะสีเขียวเล็กๆ คมชัด บนปุ่มบทเพลงแห่งชีวิต
+      // 4. แสดงจุดไฟสถานะสีเขียวเล็กๆ คมชัด บนปุ่มบทเพลงแห่งชีวิต
       updateSongsOfLifeStatusDot(true);
     };
+
     document.body.appendChild(backBtn);
   }
 
