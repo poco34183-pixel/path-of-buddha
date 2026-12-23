@@ -9680,6 +9680,10 @@
     <div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังดึงรายชื่อโฟลเดอร์จาก media/MP3...</div>
   </div>`;
 
+  // ซ่อนปุ่ม ← กลับ ทันทีที่เปิดหน้าต่างนี้
+  const _hideBackBtn = document.getElementById("backToMainListBtn");
+  if (_hideBackBtn) _hideBackBtn.style.display = "none";
+
   modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mSolCloseBtn" style="padding:8px 18px;border-radius:10px;background:#1e293b;border:1px solid rgba(255,255,255,0.2);color:#e2e8f0;font-weight:600;cursor:pointer;">ปิด</button>`;
   try {
     if (!history.state || history.state.view !== "songsOfLife") {
@@ -9700,8 +9704,15 @@
     if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังโหลดเพลงใน "${folderName}"...</div>`;
     try {
       const res = await fetch(`${apiBase}/media/MP3/${encodeURIComponent(folderName)}`);
-      const files = await res.json();
-      const mp3s = Array.isArray(files) ? files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name)) : [];
+      let mp3s = [];
+      if (res.ok) {
+        const files = await res.json();
+        mp3s = Array.isArray(files) ? files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name)) : [];
+        try { localStorage.setItem("pob_sol_songs_" + folderName, JSON.stringify(mp3s)); } catch (e) {}
+      } else {
+        const cachedSongs = localStorage.getItem("pob_sol_songs_" + folderName);
+        if (cachedSongs) mp3s = JSON.parse(cachedSongs);
+      }
 
       if (!listEl) return;
       listEl.innerHTML = "";
@@ -9725,26 +9736,22 @@
       if (statusEl) statusEl.textContent = `${folderName} (${mp3s.length} เพลง)`;
       mp3s.forEach((f, idx) => {
         const title = f.name.replace(/\.mp3$/i, "");
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "album-wheel-item";
-        btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.35);color:#f8fafc;cursor:pointer;text-align:left;";
+        const row = document.createElement("div");
+        row.className = "album-wheel-item";
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.35);color:#f8fafc;gap:8px;";
 
         const curTrack = (typeof tracks !== "undefined" && typeof currentIndex !== "undefined" && currentIndex >= 0) ? tracks[currentIndex] : null;
-        const isThisPlaying = curTrack && curTrack.url === f.download_url;
+        const isThisPlaying = (curTrack && curTrack.url === f.download_url) || (typeof audio !== "undefined" && audio && audio.src === f.download_url);
         const isPaused = (typeof audio !== "undefined" && audio && audio.paused);
-        const cdHtml = isThisPlaying ? `<span class="sol-gold-cd ${isPaused ? 'paused' : ''}"></span>` : "";
+        const cdHtml = (isThisPlaying && !isPaused) ? `<span class="sol-gold-cd"></span>` : "";
 
-        btn.innerHTML = `<span style="display:flex;align-items:center;gap:10px;">
-          <span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
-          <span>${title}</span>
-        </span>
-        <span style="display:flex;align-items:center;gap:8px;">
-          ${cdHtml}
-          <span style="color:#fbbf24;font-size:12px;">เล่น ›</span>
-        </span>`;
-
-        btn.onclick = () => {
+        // ฝั่งซ้าย: กดเพื่อเล่นเพลง
+        const playPart = document.createElement("button");
+        playPart.type = "button";
+        playPart.style.cssText = "flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;color:#f8fafc;cursor:pointer;text-align:left;padding:2px 0;";
+        playPart.innerHTML = `<span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>`;
+        playPart.onclick = () => {
           closeModal();
           if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
             window.__activeFolderTracks = mp3s.map(item => ({
@@ -9759,19 +9766,71 @@
             if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
               window.__mainSongsBackup = [...tracks];
             }
-
-
             tracks.length = 0;
             window.__activeFolderTracks.forEach(t => tracks.push(t));
-
             if (typeof renderTracks === "function") renderTracks();
             else if (typeof renderPlaylist === "function") renderPlaylist();
-
-                        loadAndPlay(idx);
+            loadAndPlay(idx);
             if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
           }
         };
-        listEl.appendChild(btn);
+
+        // ฝั่งขวา: แผ่น CD หมุน + จุดสถานะ + ปุ่มดาวน์โหลดออฟไลน์
+        const rightPart = document.createElement("div");
+        rightPart.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;";
+        if (cdHtml) rightPart.insertAdjacentHTML("beforeend", cdHtml);
+
+        const dot = document.createElement("span");
+        dot.style.cssText = "width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;";
+        rightPart.appendChild(dot);
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.title = "เก็บไว้ฟังออฟไลน์";
+        dlBtn.textContent = "⬇";
+        dlBtn.style.cssText = "width:28px;height:28px;border-radius:8px;background:#1e293b;border:1px solid rgba(251,191,36,0.4);color:#fbbf24;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;";
+
+        const markCached = () => {
+          dot.style.background = "#22c55e";
+          dot.style.boxShadow = "0 0 5px #22c55e";
+          dlBtn.style.borderColor = "#22c55e";
+          dlBtn.style.color = "#22c55e";
+          dlBtn.textContent = "✓";
+        };
+
+        if ("caches" in window) {
+          caches.open("pob-offline-mp3").then(c => c.match(f.download_url)).then(m => {
+            if (m) markCached();
+          }).catch(() => {});
+        }
+
+        dlBtn.onclick = async (ev) => {
+          ev.stopPropagation();
+          if (!("caches" in window)) {
+            if (typeof showToast === "function") showToast("อุปกรณ์นี้ไม่รองรับการเก็บออฟไลน์", true);
+            return;
+          }
+          dlBtn.textContent = "…";
+          dlBtn.disabled = true;
+          try {
+            const cache = await caches.open("pob-offline-mp3");
+            const resp = await fetch(f.download_url);
+            if (!resp.ok) throw new Error("download failed");
+            await cache.put(f.download_url, resp);
+            markCached();
+            if (typeof showToast === "function") showToast(`เก็บ "${title}" ไว้ฟังออฟไลน์แล้ว`);
+          } catch (err) {
+            dlBtn.textContent = "⬇";
+            if (typeof showToast === "function") showToast("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่", true);
+          } finally {
+            dlBtn.disabled = false;
+          }
+        };
+
+        rightPart.appendChild(dlBtn);
+        row.appendChild(playPart);
+        row.appendChild(rightPart);
+        listEl.appendChild(row);
       });
     } catch (e) {
       if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:16px 0;">โหลดเพลงไม่สำเร็จ กรุณาลองใหม่</div>`;
@@ -9779,16 +9838,23 @@
   };
 
   try {
+    let folders = [];
     const res = await fetch(`${apiBase}/media/MP3`);
-    const items = await res.json();
-    const folders = Array.isArray(items) ? items.filter(it => it.type === "dir") : [];
+    if (res.ok) {
+      const items = await res.json();
+      folders = Array.isArray(items) ? items.filter(it => it.type === "dir") : [];
+      try { localStorage.setItem("pob_sol_folders_cache", JSON.stringify(folders)); } catch (e) {}
+    } else {
+      const cached = localStorage.getItem("pob_sol_folders_cache");
+      if (cached) folders = JSON.parse(cached);
+    }
 
     if (!listEl) return;
     listEl.innerHTML = "";
 
     if (folders.length === 0) {
       if (statusEl) statusEl.textContent = "0 อัลบั้ม";
-      listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3</div>`;
+      listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3 (หรือเกินโควต้าเชื่อมต่อชั่วคราว)</div>`;
       return;
     }
 
@@ -9797,7 +9863,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "album-wheel-item";
-            btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;background:#0f172a;border:none;color:#f8fafc;cursor:pointer;text-align:left;";
+      btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;background:#0f172a;border:none;color:#f8fafc;cursor:pointer;text-align:left;";
 
       const isPlayingFolder = (window.__activeFolderName === folder.name) || (window.__playingFolderName === folder.name);
       const isPaused = (typeof audio !== "undefined" && audio && audio.paused);
@@ -9812,7 +9878,6 @@
         ${folderCdHtml}
         ${folderDotHtml}
       </span>`;
-
 
       btn.onclick = () => showFolderSongs(folder.name);
       listEl.appendChild(btn);
@@ -9839,7 +9904,7 @@ function showBackToMainBtn(show) {
       "position:fixed",
       "right:16px",
       "bottom:245px",
-      "z-index:9999",
+      "z-index:40",
       "display:none",
       "align-items:center",
       "gap:4px",
@@ -9854,8 +9919,7 @@ function showBackToMainBtn(show) {
       "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
     ].join(";");
 
-
-        backBtn.onclick = () => {
+    backBtn.onclick = () => {
       // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงเล่นต่อ)
       window.__activeFolderTracks = null;
       window.__activeFolderName = null;
@@ -9865,7 +9929,10 @@ function showBackToMainBtn(show) {
         window.__mainSongsBackup.forEach(t => tracks.push(t));
       }
 
-      // 2. บังคับสลับมุมมองกลับมาหน้า "เพลงของฉัน"
+      // 2. ตั้ง currentIndex = -1 เพื่อไม่ให้แผ่น CD ไปหมุนที่เพลงเลข 1 ของหน้าหลัก
+      if (typeof currentIndex !== "undefined") currentIndex = -1;
+
+      // 3. บังคับสลับมุมมองกลับมาหน้า "เพลงของฉัน"
       if (typeof activeView !== "undefined") activeView = "mySongs";
       if (typeof selectedGroupFilter !== "undefined") selectedGroupFilter = null;
       if (typeof playlistTitleEl !== "undefined" && playlistTitleEl) playlistTitleEl.textContent = "เพลงของฉัน";
