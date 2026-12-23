@@ -9888,6 +9888,18 @@ function updateSongsOfLifeStatusDot(show) {
       dot = document.createElement("span");
       dot.className = "sol-status-dot";
       dot.style.cssText = "position:absolute;top:5px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 2px #22c55e;pointer-events:none;";
+      btn.appendChild(dot);// === ฟังก์ชันแสดง/ซ่อนจุดไฟสถานะสีเขียวที่ปุ่มบทเพลงแห่งชีวิต ===
+function updateSongsOfLifeStatusDot(show) {
+  const btn = document.getElementById("songsOfLifeBtn") || document.querySelector("button[onclick*='openSongsOfLifeModal']");
+  if (!btn) return;
+  
+  let dot = btn.querySelector(".sol-status-dot");
+  if (show) {
+    if (!dot) {
+      btn.style.position = "relative";
+      dot = document.createElement("span");
+      dot.className = "sol-status-dot";
+      dot.style.cssText = "position:absolute;top:5px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 2px #22c55e;pointer-events:none;";
       btn.appendChild(dot);
     }
   } else {
@@ -9898,35 +9910,11 @@ function updateSongsOfLifeStatusDot(show) {
 // ซ่อนปุ่มเมื่อกดเปิดหน้าเต็มจอ
 document.addEventListener("click", (e) => {
   const target = e.target.closest("button, div");
-  if (target && (target.id === "mSolCloseBtn" || target.innerText.includes("เต็มจอ"))) {
+  if (target && (target.id === "mSolCloseBtn" || (target.innerText && target.innerText.includes("เต็มจอ")))) {
     const backBtn = document.getElementById("backToMainListBtn");
     if (backBtn) backBtn.style.display = "none";
   }
 });
-
-    backBtn.onclick = () => {
-      const audio = document.querySelector("audio");
-      if (audio && !audio.paused) {
-        audio.pause();
-      }
-      window.__activeFolderTracks = null;
-      window.__activeFolderName = null;
-      if (typeof returnToMainSongs === "function") {
-        returnToMainSongs();
-      } else if (typeof mainSongsSnapshot !== "undefined" && Array.isArray(mainSongsSnapshot) && typeof tracks !== "undefined") {
-        tracks.length = 0;
-        mainSongsSnapshot.forEach(t => tracks.push(t));
-        if (typeof renderTracks === "function") renderTracks();
-        else if (typeof renderPlaylist === "function") renderPlaylist();
-      }
-      backBtn.style.display = "none";
-    };
-    document.body.appendChild(backBtn);
-  }
-  backBtn.style.display = show ? "inline-flex" : "none";
-}
-
-
     // ตรวจสอบแอปเวอร์ชันใหม่ (APK) จาก GitHub Releases ล่าสุด
     const LATEST_RELEASE_API = "https://api.github.com/repos/poco34183-pixel/path-of-buddha/releases/latest";
     window.__pendingApkUpdate = null;
