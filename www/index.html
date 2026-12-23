@@ -564,6 +564,41 @@
   display: inline-block;
   flex-shrink: 0;
 }
+/* ลูกศรดาวน์โหลดไหลลงต่อเนื่อง */
+.sol-dl-anim {
+  display: inline-block;
+  animation: solArrowFlow 0.75s linear infinite;
+}
+@keyframes solArrowFlow {
+  0%   { transform: translateY(-4px); opacity: 0.25; }
+  50%  { transform: translateY(0px);  opacity: 1; }
+  100% { transform: translateY(4px);  opacity: 0.25; }
+}
+
+/* Popup แจ้งเตือนกำลังดาวน์โหลด แล้วจางหาย */
+.sol-dl-popup {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 10050;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid #fbbf24;
+  color: #fde68a;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: solPopupFade 2.5s ease forwards;
+}
+@keyframes solPopupFade {
+  0%   { opacity: 0; transform: translate(-50%, -44%); }
+  15%  { opacity: 1; transform: translate(-50%, -50%); }
+  70%  { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -56%); }
+}
 
 </style>
   <meta name="mobile-web-app-capable" content="yes" />
@@ -9804,14 +9839,26 @@
           }).catch(() => {});
         }
 
-        dlBtn.onclick = async (ev) => {
+                dlBtn.onclick = async (ev) => {
           ev.stopPropagation();
           if (!("caches" in window)) {
             if (typeof showToast === "function") showToast("อุปกรณ์นี้ไม่รองรับการเก็บออฟไลน์", true);
             return;
           }
-          dlBtn.textContent = "…";
+
+          // แสดง Popup "กำลังดาวน์โหลด..." แล้วค่อยๆ จางหายไป
+          const oldPop = document.querySelector(".sol-dl-popup");
+          if (oldPop) oldPop.remove();
+          const pop = document.createElement("div");
+          pop.className = "sol-dl-popup";
+          pop.textContent = `กำลังดาวน์โหลด "${title}"...`;
+          document.body.appendChild(pop);
+          setTimeout(() => pop.remove(), 2600);
+
+          // ทำลูกศร ⬇ ไหลลงต่อเนื่อง
+          dlBtn.innerHTML = `<span class="sol-dl-anim">⬇</span>`;
           dlBtn.disabled = true;
+
           try {
             const cache = await caches.open("pob-offline-mp3");
             const resp = await fetch(f.download_url);
@@ -9826,6 +9873,7 @@
             dlBtn.disabled = false;
           }
         };
+
 
         rightPart.appendChild(dlBtn);
         row.appendChild(playPart);
