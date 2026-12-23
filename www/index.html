@@ -9758,9 +9758,53 @@
 if (songsOfLifeBtn) {
   songsOfLifeBtn.addEventListener("click", openSongsOfLifeModal);
 }
-
-
-if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
+// === ปุ่มกลับหน้าหลัก (มุมขวาล่าง เหนือเครื่องเล่น) ===
+function showBackToMainBtn(show) {
+  let backBtn = document.getElementById("backToMainListBtn");
+  if (!backBtn) {
+    backBtn = document.createElement("button");
+    backBtn.id = "backToMainListBtn";
+    backBtn.type = "button";
+        backBtn.innerHTML = `<span style="font-size:10.5px;">←</span> <span>กลับ</span>`;
+    backBtn.style.cssText = [
+      "position:fixed",
+      "right:16px",
+      "bottom:245px",
+      "z-index:9999",
+      "display:none",
+      "align-items:center",
+      "gap:4px",
+      "padding:3px 10px",
+      "border-radius:999px",
+      "background:rgba(15,23,42,0.95)",
+      "border:1px solid #e11d48",
+      "color:#fbbf24",
+      "font-size:11px",
+      "font-weight:600",
+      "cursor:pointer",
+      "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
+    ].join(";");
+    backBtn.onclick = () => {
+      const audio = document.querySelector("audio");
+      if (audio && !audio.paused) {
+        audio.pause();
+      }
+      window.__activeFolderTracks = null;
+      window.__activeFolderName = null;
+      if (typeof returnToMainSongs === "function") {
+        returnToMainSongs();
+      } else if (typeof mainSongsSnapshot !== "undefined" && Array.isArray(mainSongsSnapshot) && typeof tracks !== "undefined") {
+        tracks.length = 0;
+        mainSongsSnapshot.forEach(t => tracks.push(t));
+        if (typeof renderTracks === "function") renderTracks();
+        else if (typeof renderPlaylist === "function") renderPlaylist();
+      }
+      backBtn.style.display = "none";
+    };
+    document.body.appendChild(backBtn);
+  }
+  backBtn.style.display = show ? "inline-flex" : "none";
+}
 
 
     // ตรวจสอบแอปเวอร์ชันใหม่ (APK) จาก GitHub Releases ล่าสุด
