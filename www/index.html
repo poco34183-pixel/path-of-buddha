@@ -3904,7 +3904,8 @@
     <div class="search-row" style="gap:7px;">
       <button type="button" id="mvVideosBtn" class="mp3-mini-btn" style="position:relative;flex:1 1 0;min-width:0;justify-content:center;padding:0 6px;font-size:14px;font-weight:700;letter-spacing:1px;border-style:solid;border-width:1px;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;box-shadow:none;" title="MV ธรรมะ/บทเพลง">
         <span style="white-space:nowrap;">MV</span>
-        <span id="mvNewDot" class="mv-new-red-dot" aria-hidden="true" title="มี MV ใหม่"></span>
+        <span id="articlesNewDot" class="new-green-dot" style="top:5px;right:6px;transform:none;width:6px;height:6px;border-width:1px;" aria-hidden="true" title="มีบทความใหม่"></span>
+
       </button>
       <button type="button" id="dhammaArticlesBtn" class="mp3-mini-btn" style="position:relative;flex:1 1 0;min-width:0;justify-content:center;padding:0 6px;gap:5px;font-size:12.5px;border-style:solid;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;box-shadow:none;" title="บทความธรรมะ">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#fbbf24;flex-shrink:0;">
@@ -9505,8 +9506,8 @@
                </div>`
             : `<div style="position:relative;width:100%;aspect-ratio:16/9;background:#000000;overflow:hidden;">
                  <div class="mv-buddha-loader">${_cardBuddhaSrc ? `<img src="${_cardBuddhaSrc}" alt="" />` : ""}</div>
-                 <video class="mv-card-vid" src="${escapeHtml(mv.url)}#t=0.5" poster="${transparent_poster}" preload="metadata" muted playsinline onloadeddata="this.classList.add('is-ready')" oncanplay="this.classList.add('is-ready')"></video>
-                 ${showNewBadge ? `<span class="mv-new-pill">ใหม่</span>` : ""}
+                 <video class="mv-card-vid" src="${escapeHtml(mv.url)}#t=0.5" poster="poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E"
+
                </div>`;
 
           card.innerHTML = `
