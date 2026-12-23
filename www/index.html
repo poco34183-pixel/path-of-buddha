@@ -9765,7 +9765,7 @@ function showBackToMainBtn(show) {
     backBtn = document.createElement("button");
     backBtn.id = "backToMainListBtn";
     backBtn.type = "button";
-        backBtn.innerHTML = `<span style="font-size:10.5px;">←</span> <span>กลับ</span>`;
+    backBtn.innerHTML = `<span style="font-size:10px;">←</span> <span>กลับ</span>`;
     backBtn.style.cssText = [
       "position:fixed",
       "right:16px",
@@ -9784,6 +9784,126 @@ function showBackToMainBtn(show) {
       "cursor:pointer",
       "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
     ].join(";");
+
+    backBtn.onclick = () => {
+      // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงไม่หยุดเล่น)
+      window.__activeFolderTracks = null;
+      window.__activeFolderName = null;
+      
+      if (typeof returnToMainSongs === "function") {
+        returnToMainSongs();
+      } else if (typeof mainSongsSnapshot !== "undefined" && Array.isArray(mainSongsSnapshot) && typeof tracks !== "undefined") {
+        tracks.length = 0;
+        mainSongsSnapshot.forEach(t => tracks.push(t));
+        if (typeof renderTracks === "function") renderTracks();
+        else if (typeof renderPlaylist === "function") renderPlaylist();
+      }
+      
+      // 2. ซ่อนปุ่มกลับ
+      backBtn.style.display = "none";
+      
+      // 3. แสดงจุดไฟสถานะสีเขียวเล็กๆ คมชัด บนปุ่มบทเพลงแห่งชีวิต
+      updateSongsOfLifeStatusDot(true);
+    };
+    document.body.appendChild(backBtn);
+  }
+
+  // ซ่อนปุ่มอัตโนมัติหากหน้าเต็มจอเปิดอยู่
+  const fullScreenModal = document.getElementById("fullPlayerModal") || document.querySelector(".full-player");
+  if (fullScreenModal && fullScreenModal.classList.contains("open")) {
+    backBtn.style.display = "none";
+  } else {
+    backBtn.style.display = show ? "inline-flex" : "none";
+  }
+}
+
+// === ฟังก์ชันแสดง/ซ่อนจุดไฟสถานะสีเขียวที่ปุ่มบทเพลงแห่งชีวิต ===
+function updateSongsOfLifeStatusDot(show) {
+  const btn = document.getElementById("songsOfLifeBtn") || document.querySelector("button[onclick*='openSongsOfLifeModal']");
+  if (!btn) return;
+  
+  let dot = btn.querySelector(".sol-status-dot");
+  if (show) {
+    if (!dot) {
+      btn.style.position = "relative";
+      dot = document.createElement("span");
+      dot.className = "sol-status-dot";
+      dot.style.cssText = "position:absolute;top:5px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 2px #22c55e;pointer-events:none;";
+      btn.appendChild(dot);
+    }
+  } else {
+    if (dot) dot.remove();
+  }
+}
+
+// ซ่อนปุ่มเมื่อกดเปิดหน้าเต็มจอ
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("button, div");
+  if (target && (target.id === "mSolCloseBtn" || target.innerText.includes("เต็มจอ"))) {
+    const backBtn = document.getElementById("backToMainListBtn");
+    if (backBtn) backBtn.style.display = "none";
+  }
+});
+
+      // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงไม่หยุดเล่น)
+      window.__activeFolderTracks = null;
+      window.__activeFolderName = null;
+      
+      if (typeof returnToMainSongs === "function") {
+        returnToMainSongs();
+      } else if (typeof mainSongsSnapshot !== "undefined" && Array.isArray(mainSongsSnapshot) && typeof tracks !== "undefined") {
+        tracks.length = 0;
+        mainSongsSnapshot.forEach(t => tracks.push(t));
+        if (typeof renderTracks === "function") renderTracks();
+        else if (typeof renderPlaylist === "function") renderPlaylist();
+      }
+      
+      // 2. ซ่อนปุ่มกลับ
+      backBtn.style.display = "none";
+      
+      // 3. แสดงจุดไฟสถานะสีเขียวเล็กๆ คมชัด บนปุ่มบทเพลงแห่งชีวิต
+      updateSongsOfLifeStatusDot(true);
+    };
+    document.body.appendChild(backBtn);
+  }
+
+  // ซ่อนปุ่มอัตโนมัติหากหน้าเต็มจอเปิดอยู่
+  const fullScreenModal = document.getElementById("fullPlayerModal") || document.querySelector(".full-player");
+  if (fullScreenModal && fullScreenModal.classList.contains("open")) {
+    backBtn.style.display = "none";
+  } else {
+    backBtn.style.display = show ? "inline-flex" : "none";
+  }
+}
+
+// === ฟังก์ชันแสดง/ซ่อนจุดไฟสถานะสีเขียวที่ปุ่มบทเพลงแห่งชีวิต ===
+function updateSongsOfLifeStatusDot(show) {
+  const btn = document.getElementById("songsOfLifeBtn") || document.querySelector("button[onclick*='openSongsOfLifeModal']");
+  if (!btn) return;
+  
+  let dot = btn.querySelector(".sol-status-dot");
+  if (show) {
+    if (!dot) {
+      btn.style.position = "relative";
+      dot = document.createElement("span");
+      dot.className = "sol-status-dot";
+      dot.style.cssText = "position:absolute;top:5px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 2px #22c55e;pointer-events:none;";
+      btn.appendChild(dot);
+    }
+  } else {
+    if (dot) dot.remove();
+  }
+}
+
+// ซ่อนปุ่มเมื่อกดเปิดหน้าเต็มจอ
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("button, div");
+  if (target && (target.id === "mSolCloseBtn" || target.innerText.includes("เต็มจอ"))) {
+    const backBtn = document.getElementById("backToMainListBtn");
+    if (backBtn) backBtn.style.display = "none";
+  }
+});
+
     backBtn.onclick = () => {
       const audio = document.querySelector("audio");
       if (audio && !audio.paused) {
