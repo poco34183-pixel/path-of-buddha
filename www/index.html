@@ -9700,7 +9700,7 @@
               src: item.download_url,
               isBuiltIn: false
             }));
-            window.__activeFolderName = folderName;
+     window.__activeFolderName = folderName;
 if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
   window.__mainSongsBackup = [...tracks];
 }
@@ -9711,7 +9711,7 @@ if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length 
             if (typeof renderTracks === "function") renderTracks();
             else if (typeof renderPlaylist === "function") renderPlaylist();
 
-                        loadAndPlay(idx);
+            loadAndPlay(idx);
             if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
           }
         };
@@ -9786,6 +9786,7 @@ function showBackToMainBtn(show) {
       "cursor:pointer",
       "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
     ].join(";");
+
     backBtn.onclick = () => {
       // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงเล่นต่อ)
       window.__activeFolderTracks = null;
@@ -9811,7 +9812,16 @@ function showBackToMainBtn(show) {
       // 3. แสดงจุดไฟสถานะสีเขียวเล็กๆ คมชัด บนปุ่มบทเพลงแห่งชีวิต
       updateSongsOfLifeStatusDot(true);
     };
+    document.body.appendChild(backBtn);
+  }
 
+  // ซ่อนปุ่มอัตโนมัติหากหน้าเต็มจอเปิดอยู่
+  const fullScreenModal = document.getElementById("nowPlayingScreen") || document.getElementById("fullPlayerModal");
+  if (fullScreenModal && fullScreenModal.classList.contains("open")) {
+    backBtn.style.display = "none";
+  } else {
+    backBtn.style.display = show ? "inline-flex" : "none";
+  }
 }
 
 // === ฟังก์ชันแสดง/ซ่อนจุดไฟสถานะสีเขียวที่ปุ่มบทเพลงแห่งชีวิต ===
@@ -9832,7 +9842,6 @@ function updateSongsOfLifeStatusDot(show) {
     if (dot) dot.remove();
   }
 }
-
 // ซ่อนปุ่มเมื่อกดเปิดหน้าเต็มจอ
 document.addEventListener("click", (e) => {
   const target = e.target.closest("button, div");
