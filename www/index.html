@@ -9709,7 +9709,10 @@
             else if (typeof renderPlaylist === "function") renderPlaylist();
 
             loadAndPlay(idx);
-          }
+       
+         if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
+       }
+
         };
         listEl.appendChild(btn);
       });
@@ -9757,6 +9760,7 @@ if (songsOfLifeBtn) {
 }
 
 
+if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
 
 
     // ตรวจสอบแอปเวอร์ชันใหม่ (APK) จาก GitHub Releases ล่าสุด
