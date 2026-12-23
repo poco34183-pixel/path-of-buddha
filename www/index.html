@@ -521,6 +521,50 @@
       position: relative;
       z-index: 1;
     }
+/* แผ่น CD สีทองหมุนในหน้าต่างบทเพลงแห่งชีวิต */
+.sol-gold-cd {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #b45309, #fbbf24, #fef08a, #d97706, #b45309);
+  border: 1px solid rgba(254, 240, 138, 0.85);
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
+  animation: solCdSpin 2.8s linear infinite;
+}
+.sol-gold-cd::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #0f172a;
+  border: 1px solid #fbbf24;
+}
+.sol-gold-cd.paused {
+  animation-play-state: paused;
+}
+@keyframes solCdSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* จุดไฟสีเขียวหน้าโฟลเดอร์ที่กำลังเล่น */
+.sol-folder-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 5px #22c55e;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 </style>
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -9685,11 +9729,21 @@
         btn.type = "button";
         btn.className = "album-wheel-item";
         btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.35);color:#f8fafc;cursor:pointer;text-align:left;";
+
+        const curTrack = (typeof tracks !== "undefined" && typeof currentIndex !== "undefined" && currentIndex >= 0) ? tracks[currentIndex] : null;
+        const isThisPlaying = curTrack && curTrack.url === f.download_url;
+        const isPaused = (typeof audio !== "undefined" && audio && audio.paused);
+        const cdHtml = isThisPlaying ? `<span class="sol-gold-cd ${isPaused ? 'paused' : ''}"></span>` : "";
+
         btn.innerHTML = `<span style="display:flex;align-items:center;gap:10px;">
           <span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
           <span>${title}</span>
         </span>
-        <span style="color:#fbbf24;font-size:12px;">เล่น ›</span>`;
+        <span style="display:flex;align-items:center;gap:8px;">
+          ${cdHtml}
+          <span style="color:#fbbf24;font-size:12px;">เล่น ›</span>
+        </span>`;
+
         btn.onclick = () => {
           closeModal();
           if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
@@ -9700,10 +9754,12 @@
               src: item.download_url,
               isBuiltIn: false
             }));
-     window.__activeFolderName = folderName;
-if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
-  window.__mainSongsBackup = [...tracks];
-}
+            window.__activeFolderName = folderName;
+            window.__playingFolderName = folderName;
+            if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
+              window.__mainSongsBackup = [...tracks];
+            }
+
 
             tracks.length = 0;
             window.__activeFolderTracks.forEach(t => tracks.push(t));
@@ -9711,7 +9767,7 @@ if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length 
             if (typeof renderTracks === "function") renderTracks();
             else if (typeof renderPlaylist === "function") renderPlaylist();
 
-            loadAndPlay(idx);
+                        loadAndPlay(idx);
             if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
           }
         };
@@ -9742,11 +9798,19 @@ if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length 
       btn.type = "button";
       btn.className = "album-wheel-item";
       btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.45);color:#f8fafc;cursor:pointer;text-align:left;";
+
+      const isPlayingFolder = (window.__activeFolderName === folder.name) || (window.__playingFolderName === folder.name);
+      const folderDotHtml = isPlayingFolder ? `<span class="sol-folder-dot"></span>` : "";
+
       btn.innerHTML = `<span style="display:flex;align-items:center;gap:10px;">
         <span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
         <span>📁 ${folder.name}</span>
       </span>
-      <span style="color:#fbbf24;font-size:12px;">เปิด ›</span>`;
+      <span style="display:flex;align-items:center;gap:8px;">
+        ${folderDotHtml}
+        <span style="color:#fbbf24;font-size:12px;">เปิด ›</span>
+      </span>`;
+
       btn.onclick = () => showFolderSongs(folder.name);
       listEl.appendChild(btn);
     });
@@ -9786,6 +9850,7 @@ function showBackToMainBtn(show) {
       "cursor:pointer",
       "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
     ].join(";");
+
 
         backBtn.onclick = () => {
       // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงเล่นต่อ)
