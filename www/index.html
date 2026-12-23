@@ -9636,7 +9636,7 @@
     <div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังดึงรายชื่อโฟลเดอร์จาก media/MP3...</div>
   </div>`;
 
-  modalActions.innerHTML = `<button type="button" class="btn" id="mSolCloseBtn">ปิด</button>`;
+  modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mSolCloseBtn" style="padding:8px 18px;border-radius:10px;background:#1e293b;border:1px solid rgba(255,255,255,0.2);color:#e2e8f0;font-weight:600;cursor:pointer;">ปิด</button>`;
   try {
     if (!history.state || history.state.view !== "songsOfLife") {
       history.pushState({ view: "songsOfLife" }, "");
@@ -9693,14 +9693,22 @@
         btn.onclick = () => {
           closeModal();
           if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
-            const url = f.download_url;
-            const existIdx = tracks.findIndex(t => t.url === url || t.src === url);
-            if (existIdx >= 0) {
-              loadAndPlay(existIdx);
-            } else {
-              tracks.push({ title, name: title, url, src: url, isBuiltIn: false });
-              loadAndPlay(tracks.length - 1);
-            }
+            window.__activeFolderTracks = mp3s.map(item => ({
+              title: item.name.replace(/\.mp3$/i, ""),
+              name: item.name.replace(/\.mp3$/i, ""),
+              url: item.download_url,
+              src: item.download_url,
+              isBuiltIn: false
+            }));
+            window.__activeFolderName = folderName;
+
+            tracks.length = 0;
+            window.__activeFolderTracks.forEach(t => tracks.push(t));
+
+            if (typeof renderTracks === "function") renderTracks();
+            else if (typeof renderPlaylist === "function") renderPlaylist();
+
+            loadAndPlay(idx);
           }
         };
         listEl.appendChild(btn);
@@ -9747,6 +9755,9 @@
 if (songsOfLifeBtn) {
   songsOfLifeBtn.addEventListener("click", openSongsOfLifeModal);
 }
+
+
+
 
     // ตรวจสอบแอปเวอร์ชันใหม่ (APK) จาก GitHub Releases ล่าสุด
     const LATEST_RELEASE_API = "https://api.github.com/repos/poco34183-pixel/path-of-buddha/releases/latest";
