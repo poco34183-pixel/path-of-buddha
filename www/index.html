@@ -599,6 +599,44 @@
   70%  { opacity: 1; transform: translate(-50%, -50%); }
   100% { opacity: 0; transform: translate(-50%, -56%); }
 }
+/* เอฟเฟกต์ยุบตัวตอนกดปุ่มรีเฟรช */
+#mArtRefBtn,
+#mMvRefBtn,
+.refresh-btn-wrap button {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+#mArtRefBtn:active,
+#mMvRefBtn:active,
+.refresh-btn-wrap button:active,
+.refresh-btn-wrap button.is-refreshing {
+  transform: scale(0.90) translateY(2px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* ป๊อปอัพ "รีเฟรชแล้ว" */
+.sol-refresh-pop {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid #fbbf24;
+  color: #fbbf24;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  z-index: 99999;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  animation: solPopFade 1.2s ease forwards;
+}
+@keyframes solPopFade {
+  0%   { opacity: 0; transform: translate(-50%, -44%) scale(0.88); }
+  18%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  75%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -56%) scale(0.95); }
+}
 
 </style>
   <meta name="mobile-web-app-capable" content="yes" />
@@ -8910,11 +8948,19 @@
       };
 
       if (refBtn) {
-        refBtn.addEventListener("click", () => {
-          triggerRefreshFx();
-          syncArticles(true);
-        });
-      }
+  refBtn.addEventListener("click", () => {
+    triggerRefreshFx();
+    const oldPop = document.querySelector(".sol-refresh-pop");
+    if (oldPop) oldPop.remove();
+    const pop = document.createElement("div");
+    pop.className = "sol-refresh-pop";
+    pop.textContent = "รีเฟรชแล้ว";
+    document.body.appendChild(pop);
+    setTimeout(() => pop.remove(), 1250);
+    syncArticles(true);
+  });
+}
+
 
       await syncArticles(false);
     }
