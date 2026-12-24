@@ -9802,8 +9802,8 @@
       const backBtn = document.createElement("button");
       backBtn.type = "button";
       backBtn.className = "album-wheel-item";
-      backBtn.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#1e293b;border:1px solid #fbbf24;color:#fbbf24;cursor:pointer;text-align:left;";
-      backBtn.innerHTML = `<span>←</span><span>กลับไปหน้าโฟลเดอร์</span>`;
+     backBtn.style.cssText = "display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:5px 12px;border-radius:10px;border:1px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:10px;";
+backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;line-height:1;">←</span> กลับไปหน้าโฟลเดอร์`;
       backBtn.onclick = () => openSongsOfLifeModal();
       listEl.appendChild(backBtn);
 
@@ -9820,9 +9820,8 @@
         const title = f.name.replace(/\.mp3$/i, "");
         const row = document.createElement("div");
         row.className = "album-wheel-item";
-        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:12px;background:#0f172a;border:1px solid rgba(251,191,36,0.35);color:#f8fafc;gap:8px;";
-
-                const curTrack = (typeof tracks !== "undefined" && typeof currentIndex !== "undefined" && currentIndex >= 0) ? tracks[currentIndex] : null;
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#000000;border:none;";
+               const curTrack = (typeof tracks !== "undefined" && typeof currentIndex !== "undefined" && currentIndex >= 0) ? tracks[currentIndex] : null;
         const audioSrc = (typeof audio !== "undefined" && audio && audio.src) ? audio.src : "";
         let isThisPlaying = false;
         try {
