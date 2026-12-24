@@ -9869,9 +9869,9 @@
         rightPart.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;";
         if (cdHtml) rightPart.insertAdjacentHTML("beforeend", cdHtml);
 
-        dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-radius:50%;background:rgba(148,163,184,0.45);margin:0 6px 0 2px;flex-shrink:0;display:inline-block;";
+        const dot = document.createElement("span");
+dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-radius:50%;background:#ef4444;margin:0 6px 0 2px;flex-shrink:0;display:inline-block;";
 
-        dot.style.cssText = "width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;";
         rightPart.appendChild(dot);
 
         const dlBtn = document.createElement("button");
