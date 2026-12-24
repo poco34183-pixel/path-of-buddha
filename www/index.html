@@ -9857,25 +9857,48 @@ backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;l
         playPart.onclick = () => {
           closeModal();
           if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
-            window.__activeFolderTracks = mp3s.map(item => ({
-              title: item.name.replace(/\.mp3$/i, ""),
-              name: item.name.replace(/\.mp3$/i, ""),
-              url: item.download_url,
-              src: item.download_url,
-              isBuiltIn: false
-            }));
-            window.__activeFolderName = folderName;
-            window.__playingFolderName = folderName;
-            if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
-              window.__mainSongsBackup = [...tracks];
-            }
-            tracks.length = 0;
-            window.__activeFolderTracks.forEach(t => tracks.push(t));
-            if (typeof renderTracks === "function") renderTracks();
-            else if (typeof renderPlaylist === "function") renderPlaylist();
-            loadAndPlay(idx);
-            if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
+  (async () => {
+    const builtTracks = [];
+    for (const item of mp3s) {
+      let playUrl = item.download_url;
+      // 1. หาไฟล์ในเครื่อง (Cache Storage) ก่อน
+      try {
+        if ("caches" in window) {
+          const hit = await caches.match(item.download_url);
+          if (hit) {
+            const blob = await hit.blob();
+            playUrl = URL.createObjectURL(blob);
           }
+        }
+      } catch (err) {
+        console.warn("Cache check failed, fallback to network:", err);
+      }
+
+      builtTracks.push({
+        title: item.name.replace(/\.mp3$/i, ""),
+        name: item.name.replace(/\.mp3$/i, ""),
+        url: playUrl,
+        src: playUrl,
+        remoteUrl: item.download_url, // เก็บลิงก์จริงไว้เผื่อกดดาวน์โหลด/เช็กสถานะ
+        isBuiltIn: false
+      });
+    }
+
+    window.__activeFolderTracks = builtTracks;
+    window.__activeFolderName = folderName;
+    window.__playingFolderName = folderName;
+    if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
+      window.__mainSongsBackup = [...tracks];
+    }
+    tracks.length = 0;
+    window.__activeFolderTracks.forEach(t => tracks.push(t));
+    if (typeof renderTracks === "function") renderTracks();
+    else if (typeof renderPlaylist === "function") renderPlaylist();
+    loadAndPlay(idx);
+    if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
+  })();
+}
+
         };
 
         // ฝั่งขวา: แผ่น CD หมุน + จุดสถานะ + ปุ่มดาวน์โหลดออฟไลน์
