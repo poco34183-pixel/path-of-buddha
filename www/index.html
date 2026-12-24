@@ -10065,10 +10065,11 @@ function updateSongsOfLifeStatusDot(show) {
   if (show) {
     if (!dot) {
       btn.style.position = "relative";
-      dot.style.cssText = "position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,0.85);pointer-events:none;";
+      dot = document.createElement("span");
+dot.className = "sol-status-dot";
+dot.style.cssText = "position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:#22c55e;box-shadow:0 0 4px rgba(34,197,94,0.85);pointer-events:none;z-index:2;";
 
-      dot.className = "sol-status-dot";
-      dot.style.cssText = "position:absolute;top:5px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 2px #22c55e;pointer-events:none;";
+
       btn.appendChild(dot);
     }
   } else {
