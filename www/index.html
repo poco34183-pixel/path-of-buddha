@@ -10371,6 +10371,47 @@ document.addEventListener("click", (e) => {
       window.addEventListener("resize", resize);
       requestAnimationFrame(draw);
     })();
+    // === ดึงคติธรรมประจำวันจากนอกแอป (GitHub: song-of-life/ตัวอักษรวิ่ง/quotes.txt) ===
+(function initExternalDailyQuotes() {
+  const QUOTE_URL = "https://raw.githubusercontent.com/poco34183-pixel/song-of-life/main/" + encodeURIComponent("ตัวอักษรวิ่ง") + "/quotes.txt";
+  const CACHE_KEY = "pob_external_daily_quotes";
+
+  // เลือกคำคมตามลำดับวันของปี (วนเปลี่ยนเองทุกวัน)
+  function pickQuoteForToday(list) {
+    if (!list || list.length === 0) return "";
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((now - startOfYear) / 86400000);
+    return list[dayOfYear % list.length];
+  }
+
+  function showQuote(text) {
+    if (!text) return;
+    // เปลี่ยน selector ให้ตรงกับแถบตัวอักษรวิ่งในแอป Path of Buddha
+    const el = document.querySelector(".quote-marquee, .marquee-text, #dailyQuoteText, #quoteText");
+    if (el) el.textContent = text;
+  }
+
+  // 1. แสดงข้อความที่เคยจำไว้ในเครื่องก่อน (เปิดแอปมาเห็นทันที ไม่ต้องรอเน็ต)
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+    if (cached.length > 0) showQuote(pickQuoteForToday(cached));
+  } catch (e) {}
+
+  // 2. ถ้ามีเน็ต -> ดึงข้อมูลล่าสุดจาก GitHub มาอัปเดตเก็บไว้
+  if (navigator.onLine) {
+    fetch(QUOTE_URL + "?t=" + Date.now(), { cache: "no-store" })
+      .then(res => (res.ok ? res.text() : ""))
+      .then(raw => {
+        const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length > 0) {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(lines));
+          showQuote(pickQuoteForToday(lines));
+        }
+      })
+      .catch(() => {});
+  }
+})();
   </script>
 </body>
 </html>
