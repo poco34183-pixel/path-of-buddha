@@ -9856,11 +9856,15 @@ backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;l
           <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>`;
         playPart.onclick = () => {
           closeModal();
-          if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
+        if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
   (async () => {
+    const CACHE_NAME = "songs-of-life-audio-v1";
     const builtTracks = [];
+
     for (const item of mp3s) {
       let playUrl = item.download_url;
+      let isCached = false;
+
       // 1. หาไฟล์ในเครื่อง (Cache Storage) ก่อน
       try {
         if ("caches" in window) {
@@ -9868,10 +9872,27 @@ backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;l
           if (hit) {
             const blob = await hit.blob();
             playUrl = URL.createObjectURL(blob);
+            isCached = true;
           }
         }
       } catch (err) {
-        console.warn("Cache check failed, fallback to network:", err);
+        console.warn("Cache check failed:", err);
+      }
+
+      // 2. ถ้ายังไม่มีในเครื่อง และมีเน็ต -> สั่งดาวน์โหลดเก็บไว้ในเครื่องอัตโนมัติ (เบื้องหลัง)
+      if (!isCached && navigator.onLine && "caches" in window) {
+        (async () => {
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            const resp = await fetch(item.download_url);
+            if (resp.ok) {
+              await cache.put(item.download_url, resp.clone());
+              console.log("Auto-cached:", item.name);
+            }
+          } catch (err) {
+            console.warn("Auto-cache failed:", item.name, err);
+          }
+        })();
       }
 
       builtTracks.push({
@@ -9879,7 +9900,7 @@ backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;l
         name: item.name.replace(/\.mp3$/i, ""),
         url: playUrl,
         src: playUrl,
-        remoteUrl: item.download_url, // เก็บลิงก์จริงไว้เผื่อกดดาวน์โหลด/เช็กสถานะ
+        remoteUrl: item.download_url,
         isBuiltIn: false
       });
     }
@@ -9898,6 +9919,7 @@ backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;l
     if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
   })();
 }
+
 
         };
 
