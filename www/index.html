@@ -8767,11 +8767,12 @@
           const isReady = isArticleCached(art.name);
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "album-wheel-item";
+          btn.className = "album-wheel-item";ลง
           btn.innerHTML = `
             <span style="min-width:22px;font-size:12.5px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;">${idx + 1}</span>
             <span class="art-title" style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-    <span class="album-dot ${isReady ? "is-green" : "is-red"}" style="width:7px;height:7px;min-width:7px;min-height:7px;margin:0 4px 0 2px;flex-shrink:0;display:inline-block;" title="${isReady ? "พร้อมอ่านออฟไลน์" : "ยังไม่ได้โหลดเก็บไว้"}"></span>
+            <span class="album-dot ${isReady ? "is-green" : "is-red"}" style="width:7px;height:7px;min-width:7px;min-height:7px;margin:0 4px 0 2px;flex-shrink:0;display:inline-block;" title="${isReady ? "พร้อมอ่านออฟไลน์" : "ยังไม่ได้โหลดเก็บไว้"}"></span>
+
             <span style="font-size:12px;color:${isReady ? "#34d399" : "#fbbf24"};flex-shrink:0;">อ่าน ›</span>
           `;
           const artTitleText = art.title || art.name.replace(/\.(txt|md)$/i, "");
@@ -9822,8 +9823,9 @@
         rightPart.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;";
         if (cdHtml) rightPart.insertAdjacentHTML("beforeend", cdHtml);
 
-        const dot = document.createElement("span");
         dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-radius:50%;background:rgba(148,163,184,0.45);margin:0 6px 0 2px;flex-shrink:0;display:inline-block;";
+
+        dot.style.cssText = "width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;";
         rightPart.appendChild(dot);
 
         const dlBtn = document.createElement("button");
@@ -9953,9 +9955,7 @@ function showBackToMainBtn(show) {
   if (!backBtn) {
     backBtn = document.createElement("button");
     backBtn.id = "backToMainListBtn";
-    backBtn.type = "button";
-    backBtn.innerHTML = `<span style="font-size:10px;">←</span> <span>กลับ</span>`;
-    backBtn.style.cssText = [backBtn.style.cssText = [
+    backBtn.style.cssText = [
   "position:fixed",
   "right:14px",
   "bottom:250px",
@@ -9973,23 +9973,7 @@ function showBackToMainBtn(show) {
   "cursor:pointer",
   "box-shadow:0 3px 10px rgba(0,0,0,0.45)"
 ].join(";");
-      "position:fixed",
-      "right:16px",
-      "bottom:245px",
-      "z-index:40",
-      "display:none",
-      "align-items:center",
-      "gap:4px",
-      "padding:3px 10px",
-      "border-radius:999px",
-      "background:rgba(15,23,42,0.95)",
-      "border:1px solid #e11d48",
-      "color:#fbbf24",
-      "font-size:11px",
-      "font-weight:600",
-      "cursor:pointer",
-      "box-shadow:0 3px 10px rgba(0,0,0,0.5)"
-    ].join(";");
+
 
     backBtn.onclick = () => {
       // 1. คืนค่ารายการเพลงหน้าหลัก (ไม่สั่ง audio.pause() เพลงจึงเล่นต่อ)
@@ -10039,9 +10023,10 @@ function updateSongsOfLifeStatusDot(show) {
   if (show) {
     if (!dot) {
       btn.style.position = "relative";
-      dot = document.createElement("span");
-      dot.className = "sol-status-dot";
       dot.style.cssText = "position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,0.85);pointer-events:none;";
+
+      dot.className = "sol-status-dot";
+      dot.style.cssText = "position:absolute;top:5px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 2px #22c55e;pointer-events:none;";
       btn.appendChild(dot);
     }
   } else {
