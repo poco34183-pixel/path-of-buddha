@@ -10008,9 +10008,16 @@ dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-ra
     try { folders = JSON.parse(cached) || []; } catch (e) {}
   }
 
-  // 2. ถ้าในเครื่องยังไม่มีข้อมูลเลย ค่อยไปดึงจาก GitHub
+  // 2. ถ้าในเครื่องยังไม่มีข้อมูลเลย ค่อยไปดึงจาก GitHub (แก้ไม่ให้ /contents ซ้ำ)
   if (folders.length === 0 && navigator.onLine) {
-    const res = await fetch(`${apiBase}/contents/media/MP3?ref=main`);
+    const cleanBase = String(apiBase || "").replace(/\/+$/, "");
+    const url = cleanBase.endsWith("/contents")
+      ? `${cleanBase}/media/MP3?ref=main`
+      : cleanBase.includes("media/MP3")
+        ? `${cleanBase}?ref=main`
+        : `${cleanBase}/contents/media/MP3?ref=main`;
+
+    const res = await fetch(url);
     if (res.ok) {
       const items = await res.json();
       folders = Array.isArray(items) ? items.filter(i => i.type === "dir") : [];
@@ -10018,15 +10025,19 @@ dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-ra
     }
   }
 
-    if (!listEl) return;
-    listEl.innerHTML = "";
+  if (!listEl) return;
+  listEl.innerHTML = "";
 
-    if (folders.length === 0) {
-      if (statusEl) statusEl.textContent = "0 อัลบั้ม";
-      listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3 (หรือเกินโควต้าเชื่อมต่อชั่วคราว)</div>`;
-      return;
-    }
-
+  if (folders.length === 0) {
+    if (statusEl) statusEl.textContent = "0 อัลบั้ม";
+    listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3 (หรือเกินโควต้าเชื่อมต่อชั่วคราว)</div>`;
+    return;
+  }
+  if (folders.length === 0) {
+    if (statusEl) statusEl.textContent = "0 อัลบั้ม";
+    listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">ยังไม่มีโฟลเดอร์อัลบั้มใน media/MP3 (หรือเกินโควต้าเชื่อมต่อชั่วคราว)</div>`;
+    return;
+  }
     if (statusEl) statusEl.textContent = `${folders.length} อัลบั้ม`;
     folders.forEach((folder, idx) => {
       const btn = document.createElement("button");
