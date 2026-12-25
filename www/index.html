@@ -9771,6 +9771,7 @@
     </span>
     <span id="mSolStatus" style="font-size:11px;color:#fbbf24;">กำลังโหลดอัลบั้ม...</span>
   </div>`;
+  
 
   modalBody.innerHTML = `<div id="mSolFoldersList" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;padding:4px 0;">
     <div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังดึงรายชื่อโฟลเดอร์จาก media/MP3...</div>
@@ -9792,7 +9793,6 @@
 
   const listEl = document.getElementById("mSolFoldersList");
   const statusEl = document.getElementById("mSolStatus");
-
   const apiBase = "https://api.github.com/repos/poco34183-pixel/path-of-buddha/contents";
 
   const showFolderSongs = async (folderName) => {
@@ -10001,16 +10001,22 @@ dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-ra
   };
 
   try {
-    let folders = [];
-    const res = await fetch(`${apiBase}/media/MP3`);
+  let folders = [];
+  // 1. อ่านรายชื่อโฟลเดอร์จากเครื่อง (localStorage) ก่อนทันที
+  const cached = localStorage.getItem("pob_folders_cache");
+  if (cached) {
+    try { folders = JSON.parse(cached) || []; } catch (e) {}
+  }
+
+  // 2. ถ้าในเครื่องยังไม่มีข้อมูลเลย ค่อยไปดึงจาก GitHub
+  if (folders.length === 0 && navigator.onLine) {
+    const res = await fetch(`${apiBase}/contents/media/MP3?ref=main`);
     if (res.ok) {
       const items = await res.json();
-      folders = Array.isArray(items) ? items.filter(it => it.type === "dir") : [];
-      try { localStorage.setItem("pob_sol_folders_cache", JSON.stringify(folders)); } catch (e) {}
-    } else {
-      const cached = localStorage.getItem("pob_sol_folders_cache");
-      if (cached) folders = JSON.parse(cached);
+      folders = Array.isArray(items) ? items.filter(i => i.type === "dir") : [];
+      try { localStorage.setItem("pob_folders_cache", JSON.stringify(folders)); } catch (e) {}
     }
+  }
 
     if (!listEl) return;
     listEl.innerHTML = "";
