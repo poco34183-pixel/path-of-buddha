@@ -613,7 +613,7 @@
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
-/* ป๊อปอัพ "รีเฟรชแล้ว" */
+/* ป๊อปอัพ "กำลังรีเฟรช" */
 .sol-refresh-pop {
   position: fixed;
   left: 50%;
@@ -653,6 +653,30 @@
   box-shadow: 0 0 4px rgba(34, 197, 94, 0.85) !important;
   pointer-events: none !important;
   z-index: 2 !important;
+}
+/* กรอบเส้นสีแดงบางคมรอบหน้าจอหลัก */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 1px solid #ef4444; /* เส้นบาง 1px สีแดงคม ไม่ฟุ้งกระจาย */
+  pointer-events: none;      /* กดปุ่มและเลื่อนหน้าจอทะลุผ่านได้ปกติ */
+  z-index: 9999;             /* แสดงอยู่ชั้นบนสุดรอบขอบจอ */
+  box-sizing: border-box;
+}
+/* กรอบสี่เหลี่ยมสีแดงรอบไอคอน download */
+.sol-dl-btn,
+button[title*="ดาวน์โหลด"],
+button[aria-label*="ดาวน์โหลด"] {
+  border: 1px solid #ef4444 !important;
+  border-radius: 6px !important;
+  padding: 4px 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  box-sizing: border-box !important;
 }
 
 </style>
@@ -9819,8 +9843,16 @@
      backBtn.style.cssText = "display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:5px 12px;border-radius:10px;border:1px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:10px;";
 backBtn.innerHTML = `<span style="color:#ef4444;font-size:18px;font-weight:700;line-height:1;">←</span> กลับไปหน้าโฟลเดอร์`;
       backBtn.onclick = () => openSongsOfLifeModal();
-      listEl.appendChild(backBtn);
+      const headerRow = document.createElement("div");
+headerRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:8px;gap:8px;";
+headerRow.appendChild(backBtn);
 
+const dlHeader = document.createElement("span");
+dlHeader.textContent = "download";
+dlHeader.style.cssText = "color:#fbbf24;font-size:12px;font-weight:700;letter-spacing:0.5px;padding-right:4px;white-space:nowrap;";
+headerRow.appendChild(dlHeader);
+
+listEl.appendChild(headerRow);
       if (mp3s.length === 0) {
         const empty = document.createElement("div");
         empty.style.cssText = "text-align:center;color:#94a3b8;padding:16px 0;";
@@ -9937,7 +9969,7 @@ dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-ra
         dlBtn.type = "button";
         dlBtn.title = "เก็บไว้ฟังออฟไลน์";
         dlBtn.textContent = "⬇";
-        dlBtn.style.cssText = "width:28px;height:28px;border-radius:8px;background:transparent;border:none;color:#fbbf24;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;";
+        dlBtn.style.cssText = "width:28px;height:28px;border-radius:6px;background:transparent;border:1px solid #ef4444;color:#fbbf24;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;";
 
 
         const markCached = () => {
@@ -10156,9 +10188,7 @@ function updateSongsOfLifeStatusDot(show) {
       btn.style.position = "relative";
       dot = document.createElement("span");
 dot.className = "sol-status-dot";
-dot.style.cssText = "position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:#22c55e;box-shadow:0 0 4px rgba(34,197,94,0.85);pointer-events:none;z-index:2;";
-
-
+dot.style.cssText = "position:absolute;top:6px;right:8px;width:4px;height:4px;border-radius:50%;background:#22c55e;box-shadow:none;pointer-events:none;z-index:2;";
       btn.appendChild(dot);
     }
   } else {
