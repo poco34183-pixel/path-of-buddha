@@ -7829,6 +7829,11 @@ button .sol-mini-disc {
     });
 
     function playDhammaAlbumTrack(albumName, albumTracks, startIdx, overrideSeekSec) {
+  if (typeof window.__dhammaPlayTracks === "function") {
+    window.__dhammaPlayTracks(albumName, albumTracks, startIndex);
+    return;
+  }
+
       if (!albumTracks || albumTracks.length === 0) return;
       if (!mainSongsSnapshot) {
         mainSongsSnapshot = tracks.slice();
@@ -7975,7 +7980,12 @@ button .sol-mini-disc {
               <span style="flex:1;min-width:0;font-size:13px;font-weight:${isCurrentTr ? "700" : "500"};color:${isCurrentTr ? "#fbbf24" : "#e2e8f0"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
             `;
             playBtn.querySelector("span:nth-child(2)").textContent = tr.name;
-            playBtn.addEventListener("click", () => playDhammaAlbumTrack(album.name, albumTracks, idx));
+            playBtn.addEventListener("click", () => {
+  if (typeof window.__dhammaPlayTracks === "function") {
+    window.__dhammaPlayTracks(album.name, albumTracks, idx);
+  }
+});
+
             row.appendChild(playBtn);
 
             if (isCurrentTr) {
@@ -11208,17 +11218,19 @@ document.addEventListener("click", (e) => {
 
   setInterval(ensureDlBar, 400);
 })();
-/* === เครื่องเล่น MP3 แยกหน้าอิสระ สำหรับ "อัลบั้มธรรมะ" (ฉบับรวมชุดเดียวจบ) === */
+/* === ระบบแยกหน้า "อัลบั้มธรรมะ" ฉบับสมบูรณ์ V5 (แก้เสียงซ้อน + Media Session + ไฮไลต์สีทอง) === */
 (function () {
-  if (window.__dhammaStandalonePlayerLoaded) return;
-  window.__dhammaStandalonePlayerLoaded = true;
+  if (window.__dhammaStandaloneV5) return;
+  window.__dhammaStandaloneV5 = true;
 
   const dhAudio = new Audio();
+  dhAudio.preload = "metadata";
+  window.__dhAudioInstance = dhAudio;
+
   let dhSongs = [];
   let dhIdx = -1;
   let dhShuffle = false;
-  // 0 = วนทั้งอัลบั้ม, 1 = ล็อกเล่นเพลงเดียว, 2 = ปิดการวน
-  let dhRepeatMode = 0;
+  let dhRepeatMode = 0; // 0 = วนอัลบั้ม, 1 = ล็อกเพลงเดียว, 2 = ปิดวน
 
   const ICON_PLAY = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
   const ICON_PAUSE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>`;
@@ -11233,22 +11245,174 @@ document.addEventListener("click", (e) => {
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   }
 
-  // ค้นหาทั้งหน้าหลัก "อัลบั้มธรรมะ" และหน้าข้างในโฟลเดอร์ทุกโฟลเดอร์
+  function cleanTitle(s) {
+    return String(s || "").replace(/\.mp3$/i, "").replace(/\s+/g, "").toLowerCase();
+  }
+
+  // ------------------------------------------------------------------
+  // 1. กันเสียงเล่นซ้อนกัน 100%: ถ้าเครื่องเล่นอื่นในหน้าเว็บเริ่มเล่น ให้หยุด dhAudio ทันที
+  // ------------------------------------------------------------------
+  document.addEventListener("play", (e) => {
+    if (e.target && e.target !== dhAudio) {
+      if (!dhAudio.paused) {
+        dhAudio.pause();
+        updateUI();
+      }
+    }
+  }, true);
+
+  // เผื่อหน้าหลักใช้ตัวแปร audio ที่สร้างจาก new Audio() (ไม่ได้อยู่ใน DOM)
+  function bindMainAudioStop() {
+    if (typeof audio !== "undefined" && audio && !audio.__dhStopBound) {
+      audio.__dhStopBound = true;
+      audio.addEventListener("play", () => {
+        if (!dhAudio.paused) {
+          dhAudio.pause();
+          updateUI();
+        }
+      });
+    }
+  }
+  bindMainAudioStop();
+  setInterval(bindMainAudioStop, 1000);
+
+  function stopAllOtherAudios() {
+    if (typeof audio !== "undefined" && audio && !audio.paused) {
+      audio.pause();
+    }
+    document.querySelectorAll("audio, video").forEach((el) => {
+      if (el !== dhAudio && !el.paused) el.pause();
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // 2. เชื่อม Media Session API (หน้าจอล็อก & Control Center)
+  // ------------------------------------------------------------------
+  function syncMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    const cur = dhIdx >= 0 && dhSongs[dhIdx] ? dhSongs[dhIdx] : null;
+    if (!cur) return;
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: cur.title,
+        artist: "อัลบั้มธรรมะ • Path of Buddha",
+        album: "เส้นทางแห่งพุทธะ"
+      });
+      const isPlaying = !dhAudio.paused && !dhAudio.ended;
+      navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+
+      if (dhAudio.duration > 0 && isFinite(dhAudio.duration)) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: dhAudio.duration,
+            playbackRate: dhAudio.playbackRate || 1,
+            position: Math.min(dhAudio.currentTime || 0, dhAudio.duration)
+          });
+        } catch (e) {}
+      }
+
+      navigator.mediaSession.setActionHandler("play", () => {
+        stopAllOtherAudios();
+        dhAudio.play().then(updateUI).catch(updateUI);
+      });
+      navigator.mediaSession.setActionHandler("pause", () => {
+        dhAudio.pause();
+        updateUI();
+      });
+      navigator.mediaSession.setActionHandler("previoustrack", () => {
+        playAt(dhIdx <= 0 ? dhSongs.length - 1 : dhIdx - 1);
+      });
+      navigator.mediaSession.setActionHandler("nexttrack", () => {
+        playNext();
+      });
+      navigator.mediaSession.setActionHandler("stop", () => {
+        dhAudio.pause();
+        dhAudio.currentTime = 0;
+        updateUI();
+      });
+      try {
+        navigator.mediaSession.setActionHandler("seekto", (d) => {
+          if (d && typeof d.seekTime === "number" && dhAudio.duration > 0) {
+            dhAudio.currentTime = d.seekTime;
+          }
+        });
+      } catch (e) {}
+    } catch (e) {}
+  }
+
   function findDhammaModal() {
     const candidates = document.querySelectorAll(".modal-overlay.open, [class*='modal'].open, #modalOverlay.open");
     for (const overlay of candidates) {
       const txt = overlay.textContent || "";
-      const isDhammaPage =
-        (txt.includes("อัลบั้มธรรมะ") || txt.includes("รายการอัลบั้ม") || txt.includes("โหลดทั้งอัลบั้ม")) &&
-        !txt.includes("บทเพลงแห่งชีวิต");
-
-      if (isDhammaPage) {
-        const btns = Array.from(overlay.querySelectorAll("button"));
-        const closeBtn = btns.find((b) => (b.textContent || "").trim() === "ปิด");
+      if ((txt.includes("อัลบั้มธรรมะ") || txt.includes("รายการอัลบั้ม") || txt.includes("โหลดทั้งอัลบั้ม")) && !txt.includes("บทเพลงแห่งชีวิต")) {
+        const closeBtn = Array.from(overlay.querySelectorAll("button")).find((b) => (b.textContent || "").trim() === "ปิด");
         if (closeBtn) return { overlay, closeBtn };
       }
     }
     return null;
+  }
+
+  // ------------------------------------------------------------------
+  // 3. ไฮไลต์ชื่อเพลงเป็นสีทอง + แผ่น CD เล็กหมุนในแถวที่กำลังเล่น
+  // ------------------------------------------------------------------
+  function highlightPlayingRow() {
+    const listEl = document.getElementById("mDhammaList");
+    if (!listEl) return;
+
+    const cur = dhIdx >= 0 && dhSongs[dhIdx] ? dhSongs[dhIdx] : null;
+    const isPlaying = !dhAudio.paused && !dhAudio.ended && !!dhAudio.src;
+    const curClean = cur ? cleanTitle(cur.title) : "";
+
+    Array.from(listEl.children).forEach((row) => {
+      const playBtn = row.querySelector("button");
+      if (!playBtn) return;
+      const nameSpan = playBtn.querySelector("span:nth-child(2)");
+      const numSpan = playBtn.querySelector("span:nth-child(1)");
+      if (!nameSpan) return;
+
+      const isMatch = Boolean(curClean && cleanTitle(nameSpan.textContent) === curClean);
+      if (isMatch) {
+        row.style.background = "rgba(251,191,36,0.14)";
+        row.style.border = "1.5px solid #fbbf24";
+        row.style.color = "#fbbf24";
+        nameSpan.style.color = "#fbbf24";
+        nameSpan.style.fontWeight = "700";
+        if (numSpan) numSpan.style.color = "#fbbf24";
+
+        let cd = row.querySelector(".dh-active-mini-cd");
+        if (!cd) {
+          const oldCd = row.querySelector(".mini-cd-icon");
+          if (oldCd) oldCd.remove();
+          cd = document.createElement("span");
+          cd.className = "dh-active-mini-cd";
+          cd.style.cssText = `
+            width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+            border: 1.5px solid #fbbf24;
+            background: conic-gradient(#0f172a 0deg,#eab308 55deg,#fef08a 85deg,#1e293b 140deg,#000 180deg,#ca8a04 240deg,#fde047 280deg,#0f172a 360deg);
+            display: inline-flex; align-items: center; justify-content: center;
+            animation: solDiscSpin 2.6s linear infinite;
+            animation-play-state: ${isPlaying ? "running" : "paused"};
+          `;
+          cd.innerHTML = `<span style="width:5px;height:5px;border-radius:50%;background:#0f172a;border:1px solid #fbbf24;"></span>`;
+          const dot = row.querySelector(".track-status-dot");
+          if (dot) row.insertBefore(cd, dot);
+          else row.appendChild(cd);
+        } else {
+          cd.style.animationPlayState = isPlaying ? "running" : "paused";
+        }
+      } else {
+        row.style.background = "rgba(255,255,255,0.05)";
+        row.style.border = "1px solid rgba(251,191,36,0.22)";
+        row.style.color = "#e2e8f0";
+        nameSpan.style.color = "#e2e8f0";
+        nameSpan.style.fontWeight = "500";
+        const cd = row.querySelector(".dh-active-mini-cd");
+        if (cd) cd.remove();
+        const oldCd = row.querySelector(".mini-cd-icon");
+        if (oldCd) oldCd.remove();
+      }
+    });
   }
 
   function updateUI() {
@@ -11263,11 +11427,20 @@ document.addEventListener("click", (e) => {
     const repBtn = document.getElementById("dhFullRepeat");
 
     const cur = dhIdx >= 0 && dhSongs[dhIdx] ? dhSongs[dhIdx] : null;
-    if (titleEl) titleEl.textContent = cur ? cur.title : "เลือกเสียงธรรมในหน้านี้";
+    if (titleEl) {
+      const nextTitle = cur ? cur.title : "เลือกเสียงธรรมในหน้านี้";
+      if (titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+    }
 
     const isPlaying = !dhAudio.paused && !dhAudio.ended && !!dhAudio.src;
-    if (statusEl) statusEl.textContent = cur ? (isPlaying ? "กำลังเล่น..." : "หยุดชั่วคราว") : "อัลบั้มธรรมะ";
-    if (playBtn) playBtn.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
+    if (statusEl) {
+      const nextStatus = cur ? (isPlaying ? "กำลังเล่น..." : "หยุดชั่วคราว") : "อัลบั้มธรรมะ";
+      if (statusEl.textContent !== nextStatus) statusEl.textContent = nextStatus;
+    }
+    if (playBtn && playBtn.dataset.state !== (isPlaying ? "pause" : "play")) {
+      playBtn.dataset.state = isPlaying ? "pause" : "play";
+      playBtn.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
+    }
     if (discEl) discEl.style.animationPlayState = isPlaying ? "running" : "paused";
 
     if (curTimeEl) curTimeEl.textContent = fmtTime(dhAudio.currentTime);
@@ -11277,25 +11450,15 @@ document.addEventListener("click", (e) => {
       seekEl.value = Math.floor(dhAudio.currentTime);
     }
 
-    if (shufBtn) {
-      shufBtn.style.color = dhShuffle ? "#fde047" : "#94a3b8";
-      shufBtn.innerHTML = ICON_SHUFFLE;
+    if (shufBtn) shufBtn.style.color = dhShuffle ? "#fde047" : "#94a3b8";
+    if (repBtn && repBtn.dataset.mode !== String(dhRepeatMode)) {
+      repBtn.dataset.mode = String(dhRepeatMode);
+      repBtn.style.color = dhRepeatMode === 2 ? "#94a3b8" : "#fde047";
+      repBtn.innerHTML = dhRepeatMode === 1 ? ICON_REPEAT_ONE : ICON_REPEAT;
     }
-    if (repBtn) {
-      if (dhRepeatMode === 1) {
-        repBtn.style.color = "#fde047";
-        repBtn.title = "ล็อกเล่นเพลงเดียว";
-        repBtn.innerHTML = ICON_REPEAT_ONE;
-      } else if (dhRepeatMode === 0) {
-        repBtn.style.color = "#fde047";
-        repBtn.title = "วนทั้งอัลบั้ม";
-        repBtn.innerHTML = ICON_REPEAT;
-      } else {
-        repBtn.style.color = "#94a3b8";
-        repBtn.title = "ปิดการวนซ้ำ";
-        repBtn.innerHTML = ICON_REPEAT;
-      }
-    }
+
+    highlightPlayingRow();
+    syncMediaSession();
   }
 
   function playAt(idx) {
@@ -11304,12 +11467,9 @@ document.addEventListener("click", (e) => {
     const item = dhSongs[dhIdx];
     if (!item || !item.url) return;
 
-    if (typeof audio !== "undefined" && audio && !audio.paused) {
-      audio.pause();
-    }
-
+    stopAllOtherAudios();
     dhAudio.src = item.url;
-    dhAudio.play().then(() => updateUI()).catch(() => updateUI());
+    dhAudio.play().then(updateUI).catch(updateUI);
     updateUI();
   }
 
@@ -11324,6 +11484,15 @@ document.addEventListener("click", (e) => {
     }
   }
 
+  window.__dhammaPlayTracks = function (albumName, albumTracks, idx) {
+    if (!Array.isArray(albumTracks) || albumTracks.length === 0) return;
+    dhSongs = albumTracks.map((t) => ({
+      title: (t.name || t.title || "").replace(/\.mp3$/i, ""),
+      url: t.url || t.fallbackUrl || t.download_url || ""
+    }));
+    playAt(typeof idx === "number" ? idx : 0);
+  };
+
   dhAudio.addEventListener("play", updateUI);
   dhAudio.addEventListener("pause", updateUI);
   dhAudio.addEventListener("timeupdate", updateUI);
@@ -11331,7 +11500,7 @@ document.addEventListener("click", (e) => {
   dhAudio.addEventListener("ended", () => {
     if (dhRepeatMode === 1) {
       dhAudio.currentTime = 0;
-      dhAudio.play().then(() => updateUI()).catch(() => updateUI());
+      dhAudio.play().catch(() => {});
     } else if (dhRepeatMode === 0) {
       playNext();
     } else {
@@ -11350,17 +11519,10 @@ document.addEventListener("click", (e) => {
       card = document.createElement("div");
       card.id = "dhFullPlayerCard";
       card.style.cssText = `
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        margin: 8px 0 12px 0;
-        padding: 12px 14px;
-        border-radius: 16px;
-        background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(30,41,59,0.92));
-        border: 1px solid rgba(251,191,36,0.55);
-        box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 0 12px rgba(251,191,36,0.12);
+        width: 100%; box-sizing: border-box; margin: 6px 0 6px 0; padding: 12px 14px;
+        border-radius: 16px; background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(30,41,59,0.92));
+        border: 1px solid rgba(251,191,36,0.55); box-shadow: 0 4px 18px rgba(0,0,0,0.45);
       `;
-
       card.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
           <div id="dhFullDisc" style="width:42px;height:42px;border-radius:50%;flex-shrink:0;border:1.5px solid #fbbf24;background:conic-gradient(#0f172a 0deg,#eab308 45deg,#fef08a 70deg,#1e293b 120deg,#000 180deg,#ca8a04 230deg,#fde047 260deg,#0f172a 360deg);display:flex;align-items:center;justify-content:center;animation:solDiscSpin 3s linear infinite;animation-play-state:paused;">
@@ -11371,146 +11533,73 @@ document.addEventListener("click", (e) => {
             <div id="dhFullStatus" style="color:#94a3b8;font-size:12px;margin-top:2px;">อัลบั้มธรรมะ</div>
           </div>
         </div>
-
         <input id="dhFullSeek" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:4px;margin:2px 0;">
         <div style="display:flex;justify-content:space-between;color:#94a3b8;font-size:11px;margin-bottom:8px;">
-          <span id="dhFullCur">0:00</span>
-          <span id="dhFullDur">0:00</span>
+          <span id="dhFullCur">0:00</span><span id="dhFullDur">0:00</span>
         </div>
-
         <div style="display:flex;align-items:center;justify-content:space-around;">
-          <button type="button" id="dhFullShuffle" title="สุ่มเพลง" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">${ICON_SHUFFLE}</button>
-          <button type="button" id="dhFullPrev" title="ก่อนหน้า" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;font-size:14px;cursor:pointer;">⏮</button>
-          <button type="button" id="dhFullPlay" title="เล่น/หยุด" style="width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;cursor:pointer;box-shadow:0 0 12px rgba(251,191,36,0.45);display:inline-flex;align-items:center;justify-content:center;">${ICON_PLAY}</button>
-          <button type="button" id="dhFullNext" title="ถัดไป" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;font-size:14px;cursor:pointer;">⏭</button>
-          <button type="button" id="dhFullRepeat" title="วนทั้งอัลบั้ม" style="background:none;border:none;color:#fde047;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">${ICON_REPEAT}</button>
+          <button type="button" id="dhFullShuffle" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:6px;">${ICON_SHUFFLE}</button>
+          <button type="button" id="dhFullPrev" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;cursor:pointer;">⏮</button>
+          <button type="button" id="dhFullPlay" data-state="play" style="width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">${ICON_PLAY}</button>
+          <button type="button" id="dhFullNext" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;cursor:pointer;">⏭</button>
+          <button type="button" id="dhFullRepeat" data-mode="0" style="background:none;border:none;color:#fde047;cursor:pointer;padding:6px;">${ICON_REPEAT}</button>
         </div>
       `;
-
       setTimeout(() => {
-        const btnPlay = document.getElementById("dhFullPlay");
-        const btnPrev = document.getElementById("dhFullPrev");
-        const btnNext = document.getElementById("dhFullNext");
-        const btnShuf = document.getElementById("dhFullShuffle");
-        const btnRep = document.getElementById("dhFullRepeat");
-        const seekEl = document.getElementById("dhFullSeek");
-
-        if (btnPlay) btnPlay.onclick = () => {
-          if (dhAudio.src && !dhAudio.paused) {
-            dhAudio.pause();
-            btnPlay.innerHTML = ICON_PLAY;
-          } else if (dhAudio.src) {
-            if (typeof audio !== "undefined" && audio && !audio.paused) audio.pause();
-            dhAudio.play().then(() => { btnPlay.innerHTML = ICON_PAUSE; updateUI(); }).catch(() => updateUI());
-          } else if (dhSongs.length > 0) {
-            playAt(0);
-          }
+        document.getElementById("dhFullPlay").onclick = () => {
+          if (dhAudio.src && !dhAudio.paused) dhAudio.pause();
+          else if (dhAudio.src) { stopAllOtherAudios(); dhAudio.play().catch(() => {}); }
+          else if (dhSongs.length > 0) playAt(0);
+          updateUI();
         };
-        if (btnPrev) btnPrev.onclick = () => playAt(dhIdx <= 0 ? dhSongs.length - 1 : dhIdx - 1);
-        if (btnNext) btnNext.onclick = playNext;
-        if (btnShuf) btnShuf.onclick = () => { dhShuffle = !dhShuffle; updateUI(); };
-        if (btnRep) btnRep.onclick = () => { dhRepeatMode = (dhRepeatMode + 1) % 3; updateUI(); };
-        if (seekEl) seekEl.oninput = (e) => {
-          if (dhAudio.duration > 0) dhAudio.currentTime = Number(e.target.value);
-        };
+        document.getElementById("dhFullPrev").onclick = () => playAt(dhIdx <= 0 ? dhSongs.length - 1 : dhIdx - 1);
+        document.getElementById("dhFullNext").onclick = playNext;
+        document.getElementById("dhFullShuffle").onclick = () => { dhShuffle = !dhShuffle; updateUI(); };
+        document.getElementById("dhFullRepeat").onclick = () => { dhRepeatMode = (dhRepeatMode + 1) % 3; updateUI(); };
+        document.getElementById("dhFullSeek").oninput = (e) => { if (dhAudio.duration > 0) dhAudio.currentTime = Number(e.target.value); };
       }, 0);
     }
 
-    // จัดวางตำแหน่ง: ถ้าอยู่ข้างในโฟลเดอร์ให้วางใต้ปุ่ม "← รายการอัลบั้ม" ถ้าอยู่หน้าหลักให้วางเหนือปุ่ม "ปิด"
-    const allBtns = Array.from(overlay.querySelectorAll("button"));
-    const backBtn = allBtns.find((b) => (b.textContent || "").includes("รายการอัลบั้ม"));
+    const footer = closeBtn.parentElement;
+    if (footer) {
+      footer.style.display = "flex";
+      footer.style.flexDirection = "column";
+      footer.style.alignItems = "stretch";
+      footer.style.gap = "8px";
+      footer.style.width = "100%";
+      footer.style.boxSizing = "border-box";
 
-    if (backBtn) {
-      const headerRow = backBtn.parentElement;
-      if (headerRow && headerRow.nextElementSibling !== card) {
-        headerRow.insertAdjacentElement("afterend", card);
-      }
-    } else {
-      const footer = closeBtn.parentElement;
-      if (footer) {
-        footer.style.display = "flex";
-        footer.style.flexDirection = "column";
-        footer.style.alignItems = "stretch";
-        footer.style.gap = "10px";
-        footer.style.width = "100%";
-        footer.style.boxSizing = "border-box";
-        if (card.nextElementSibling !== closeBtn) {
-          footer.insertBefore(card, closeBtn);
+      Array.from(footer.querySelectorAll("button")).forEach((b) => {
+        if ((b.textContent || "").includes("โหลดทั้งอัลบั้ม")) {
+          b.style.display = "none";
         }
+      });
+
+      if (card.nextElementSibling !== closeBtn) {
+        footer.insertBefore(card, closeBtn);
       }
     }
 
     closeBtn.style.width = "auto";
-    closeBtn.style.minWidth = "72px";
-    closeBtn.style.height = "38px";
-    closeBtn.style.padding = "0 18px";
+    closeBtn.style.minWidth = "78px";
+    closeBtn.style.height = "36px";
+    closeBtn.style.padding = "0 20px";
     closeBtn.style.alignSelf = "flex-end";
-    closeBtn.style.borderRadius = "12px";
-    closeBtn.style.margin = "0";
+    closeBtn.style.borderRadius = "10px";
+    closeBtn.style.margin = "2px 0 0 0";
+    closeBtn.style.background = "rgba(251, 191, 36, 0.12)";
+    closeBtn.style.border = "1.5px solid #fbbf24";
+    closeBtn.style.color = "#fde047";
+    closeBtn.style.fontWeight = "700";
+    closeBtn.style.fontSize = "13px";
+    closeBtn.style.boxShadow = "0 0 8px rgba(251, 191, 36, 0.2)";
     closeBtn.style.flexShrink = "0";
 
-    updateUI();
+    highlightPlayingRow();
   }
 
-  // ดักการคลิกชื่อเสียงธรรมในหน้า "อัลบั้มธรรมะ" (รองรับทั้ง button, div, li, span) ไม่ให้เด้งไปหน้าหลัก
-  document.addEventListener("click", (e) => {
-    const found = findDhammaModal();
-    if (!found) return;
-    const { overlay } = found;
-    if (!overlay.contains(e.target)) return;
-    if (e.target.closest("#dhFullPlayerCard")) return;
-
-    const targetEl = e.target.closest("button, [onclick], .album-wheel-item, li") || e.target;
-    const txt = (targetEl.textContent || "").trim();
-
-    if (
-      !txt ||
-      txt === "ปิด" ||
-      txt.includes("รายการอัลบั้ม") ||
-      txt.includes("เปิด") ||
-      txt.includes("โหลด")
-    ) {
-      return;
-    }
-
-    const clean = (s) =>
-      String(s || "")
-        .replace(/\.mp3$/i, "")
-        .replace(/^\d+[\.\s-]*/, "")
-        .replace(/โหลด.*$/, "")
-        .replace(/\s+/g, "")
-        .toLowerCase();
-
-    const clickedClean = clean(txt);
-    if (!clickedClean) return;
-
-    let matchedList = [];
-    if (typeof tracks !== "undefined" && Array.isArray(tracks) && tracks.length > 0) {
-      matchedList = tracks
-        .filter((t) => t && (t.url || t.download_url))
-        .map((t) => ({
-          title: (t.title || t.name || "").replace(/\.mp3$/i, ""),
-          url: t.url || t.download_url || ""
-        }));
-    }
-
-    const foundIdx = matchedList.findIndex((s) => {
-      const sc = clean(s.title);
-      return sc && (sc === clickedClean || clickedClean.includes(sc) || sc.includes(clickedClean));
-    });
-
-    if (foundIdx >= 0) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      dhSongs = matchedList;
-      playAt(foundIdx);
-    }
-  }, true);
-
-  setInterval(buildDhammaPlayer, 500);
+  setInterval(buildDhammaPlayer, 700);
 })();
-
   </script>
 </body>
 </html>
