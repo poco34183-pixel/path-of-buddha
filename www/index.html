@@ -613,7 +613,7 @@
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
-/* ป๊อปอัพ "กำลังรีเฟรช" */
+/* ป๊อปอัพ "กำลังรีเฟรช" (ขนาดกะทัดรัด) */
 .sol-refresh-pop {
   position: fixed;
   left: 50%;
@@ -622,13 +622,14 @@
   background: rgba(15, 23, 42, 0.94);
   border: 1px solid #fbbf24;
   color: #fbbf24;
-  padding: 10px 22px;
+  padding: 5px 14px;        /* ลดขนาดขอบบน-ล่าง และซ้าย-ขวาลง */
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 11px;          /* ลดขนาดตัวหนังสือลงจาก 14px เป็น 11px */
+  font-weight: 600;
+  white-space: nowrap;      /* กันข้อความตกบรรทัด */
   z-index: 99999;
   pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); /* ลดเงาให้บางคมขึ้น */
   animation: solPopFade 1.2s ease forwards;
 }
 @keyframes solPopFade {
@@ -654,16 +655,19 @@
   pointer-events: none !important;
   z-index: 2 !important;
 }
-/* กรอบเส้นสีแดงบางคมรอบหน้าจอหลัก */
+/* แถบสีดำเทาอ่อน ๆ ด้านล่าง (ตรงแถบปุ่มกดนำทาง) */
 body::after {
   content: "";
   position: fixed;
-  inset: 0;
-  border: 1px solid #ef4444; /* เส้นบาง 1px สีแดงคม ไม่ฟุ้งกระจาย */
-  pointer-events: none;      /* กดปุ่มและเลื่อนหน้าจอทะลุผ่านได้ปกติ */
-  z-index: 9999;             /* แสดงอยู่ชั้นบนสุดรอบขอบจอ */
-  box-sizing: border-box;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-bottom, 0px);
+  background: rgba(30, 34, 42, 0.85); /* สีดำเทาอ่อน ๆ โปร่งแสงนิด ๆ */
+  pointer-events: none;
+  z-index: 9999;
 }
+
 /* กรอบสี่เหลี่ยมสีแดงรอบไอคอน download */
 .sol-dl-btn,
 button[title*="ดาวน์โหลด"],
@@ -678,7 +682,251 @@ button[aria-label*="ดาวน์โหลด"] {
   min-height: 28px !important;
   box-sizing: border-box !important;
 }
+/* ปรับจุดไฟสีเขียวปุ่มบทความ (และปุ่ม MV) ให้ใหญ่ขึ้นอีกนิด คม ไม่ฟุ้ง และอยู่ในกรอบ */
+#articlesNewDot,
+#mvNewDot {
+  width: 6px !important;
+  height: 6px !important;
+  min-width: 6px !important;
+  min-height: 6px !important;
+  border-radius: 50% !important;
+  background: #22c55e !important;
+  box-shadow: none !important;   /* ตัดแสงฟุ้งกระจายออก */
+  top: 6px !important;           /* ขยับลงมาให้อยู่ด้านในกรอบบน */
+  right: 8px !important;         /* ขยับเข้ามาให้อยู่ด้านในกรอบขวา */
+  pointer-events: none !important;
+}
+/* ปรับปุ่ม เต็มจอ, ย่อ, กลับ ให้ขนาดกะทัดรัด กรอบสีทองทรงแคปซูลเหมือนปุ่ม แตะ */
+#npMinimizeBtn,
+.np-minimize-btn,
+#npqBackBtn,
+button[title*="เต็มจอ"],
+button[aria-label*="เต็มจอ"],
+.np-expand-btn,
+#npExpandBtn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  border: 1px solid #eab308 !important;          /* กรอบสีทองบางคม */
+  color: #fde047 !important;                     /* ตัวหนังสือและไอคอนสีทองสว่าง */
+  background: rgba(234, 179, 8, 0.08) !important; /* พื้นหลังสีทองโปร่งแสงบาง ๆ */
+  font-size: 11px !important;                    /* ขนาดตัวอักษรเท่าปุ่ม แตะ */
+  font-weight: 600 !important;
+  padding: 2px 9px !important;                   /* ขนาดแคปซูลกะทัดรัดเท่าปุ่ม แตะ */
+  border-radius: 999px !important;               /* ทรงแคปซูลมน */
+  line-height: 1.4 !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  box-shadow: none !important;
+}
 
+/* ปรับขนาดไอคอน SVG ด้านในปุ่มให้เล็กลงรับกับขนาดปุ่ม */
+#npMinimizeBtn svg,
+.np-minimize-btn svg,
+#npqBackBtn svg,
+button[title*="เต็มจอ"] svg,
+button[aria-label*="เต็มจอ"] svg {
+  width: 11px !important;
+  height: 11px !important;
+  stroke: #fde047 !important;
+}
+/* ซ่อนตัวหนังสือในปุ่มเต็มจอ (และปุ่มย่อ) เหลือไว้เฉพาะสัญลักษณ์ไอคอน */
+button[title*="เต็มจอ"] span,
+button[aria-label*="เต็มจอ"] span,
+.np-expand-btn span,
+#npExpandBtn span,
+#npMinimizeBtn span,
+.np-minimize-btn span {
+  display: none !important;
+}
+
+/* ปรับขนาดปุ่มให้เป็นทรงกลม/แคปซูลกะทัดรัดพอดีกับไอคอน */
+button[title*="เต็มจอ"],
+button[aria-label*="เต็มจอ"],
+.np-expand-btn,
+#npExpandBtn,
+#npMinimizeBtn,
+.np-minimize-btn {
+  padding: 5px !important;
+  gap: 0 !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 999px !important;
+}
+
+/* ปรับขนาดสัญลักษณ์ไอคอนให้ชัดขึ้นเล็กน้อย */
+button[title*="เต็มจอ"] svg,
+button[aria-label*="เต็มจอ"] svg,
+.np-expand-btn svg,
+#npExpandBtn svg,
+#npMinimizeBtn svg,
+.np-minimize-btn svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+/* บังคับปุ่มกลับทุกจุดให้เป็นกรอบสีทอง ทรงกลมกะทัดรัด */
+#npqBackBtn,
+#backBtn,
+.btn-back,
+button[title*="กลับ"],
+button[aria-label*="กลับ"],
+button[onclick*="back"],
+button[onclick*="Back"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid #eab308 !important;          /* กรอบสีทองคมชัด */
+  color: #fde047 !important;                     /* สีไอคอนทองสว่าง */
+  background: rgba(234, 179, 8, 0.08) !important; /* พื้นหลังทองโปร่งแสงบาง ๆ */
+  border-radius: 999px !important;               /* ทรงกลม */
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  font-size: 0 !important;                       /* ซ่อนตัวหนังสือทั้งหมด */
+  gap: 0 !important;
+}
+
+/* ซ่อน span ที่เป็นตัวหนังสือข้างใน (ถ้ามี) */
+#npqBackBtn span,
+#backBtn span,
+.btn-back span,
+button[title*="กลับ"] span,
+button[aria-label*="กลับ"] span,
+button[onclick*="back"] span,
+button[onclick*="Back"] span {
+  display: none !important;
+}
+
+/* ใส่สัญลักษณ์ลูกศรย้อนกลับ (SVG) สีทองไว้ตรงกลางแทน */
+#npqBackBtn::before,
+#backBtn::before,
+.btn-back::before,
+button[title*="กลับ"]::before,
+button[aria-label*="กลับ"]::before,
+button[onclick*="back"]::before,
+button[onclick*="Back"]::before {
+  content: "" !important;
+  width: 12px !important;
+  height: 12px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fde047' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 18 9 12 15 6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+}
+
+/* ซ่อนไอคอน SVG เดิมที่อาจซ้อนกับอันใหม่ */
+#npqBackBtn svg,
+#backBtn svg,
+.btn-back svg,
+button[title*="กลับ"] svg,
+button[aria-label*="กลับ"] svg,
+button[onclick*="back"] svg,
+button[onclick*="Back"] svg {
+  display: none !important;
+}
+/* ป๊อปอัพ "กำลังรีเฟรช" (ขนาดกะทัดรัด พื้นหลังสีทอง) */
+.sol-refresh-pop {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: #eab308;      /* พื้นหลังสีทอง */
+  border: 1px solid #fde047; /* ขอบสีทองสว่างให้ดูมีมิติ */
+  color: #0f172a;           /* ตัวหนังสือสีดำเข้ม อ่านชัด */
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 99999;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: solPopFade 1.2s ease forwards;
+}
+/* ท่าหมุนของแผ่นเสียงเล็ก ๆ */
+@keyframes solDiscSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* เมื่อเพลงในหน้าต่างบทเพลงแห่งชีวิตกำลังเล่น: ชื่อเพลงเป็นสีทอง */
+.sol-song-playing .sol-song-title,
+.sol-item.playing .sol-title,
+.sol-track-row.playing {
+  color: #fbbf24 !important;
+  font-weight: 700 !important;
+}
+
+/* แผ่นเสียงเล็ก ๆ สีทองหมุน วางไว้หน้าจุดสถานะสีเขียว/แดง */
+.sol-mini-disc {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #0f172a 0 22%, #fbbf24 23% 45%, #78350f 46% 62%, #eab308 63% 100%);
+  border: 1px solid #fde047;
+  margin-right: 6px;
+  flex-shrink: 0;
+  animation: solDiscSpin 2.2s linear infinite;
+  vertical-align: middle;
+}
+/* ซ่อนแผ่นซีดีสีทองอันที่ซ้ำ ให้เหลือแค่ 1 อัน */
+.sol-mini-disc ~ .sol-mini-disc {
+  display: none !important;
+}
+/* ท่าหมุนของแผ่นซีดี */
+@keyframes solDiscSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* แผ่นซีดีสีทองสะท้อนแสงดำ เห็นการหมุนชัดเจน */
+.sol-mini-disc {
+  display: inline-block !important;
+  position: relative !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  /* ไล่สีทองสลับดำแบบแฉกแสงสะท้อน เวลาหมุนจะเห็นเงาวิ่งชัดเจน */
+  background: conic-gradient(
+    #0f172a 0deg,
+    #eab308 40deg,
+    #fef08a 65deg,
+    #1e293b 110deg,
+    #000000 180deg,
+    #ca8a04 220deg,
+    #fde047 245deg,
+    #1e293b 290deg,
+    #0f172a 360deg
+  ) !important;
+  border: 1px solid #fbbf24 !important;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.45) !important;
+  animation: solDiscSpin 2s linear infinite !important;
+}
+
+/* รูตรงกลางแผ่นซีดี */
+.sol-mini-disc::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 4px !important;
+  height: 4px !important;
+  background: #0f172a !important;
+  border: 1px solid #fbbf24 !important;
+  border-radius: 50% !important;
+  transform: translate(-50%, -50%) !important;
+}
+/* ซ่อนแผ่นซีดีอันที่เกินออก ให้เหลืออันเดียวหน้าจุดสีเขียว */
+button .sol-mini-disc {
+  display: none !important;
+}
 </style>
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -3945,7 +4193,7 @@ button[aria-label*="ดาวน์โหลด"] {
             <text x="18" y="19.6" text-anchor="middle" fill="#ff2b2b" font-family="system-ui,-apple-system,sans-serif" font-size="8.6" font-weight="900" letter-spacing="0.2">LINE</text>
           </svg>
         </span>
-        <span style="font-size:1.0px;font-weight:700;color:#ffffff;line-height:1.05;white-space:nowrap;letter-spacing:0;text-align:center;">ธรรมะคติธรรม</span>
+        <span style="font-size:1.0px;font-weight:700;color:#ffffff;line-height:1.05;white-space:nowrap;letter-spacing:0;text-align:center;">กลุ่มธรรมะ</span>
       </a>
     </div>
 
@@ -3982,6 +4230,7 @@ button[aria-label*="ดาวน์โหลด"] {
         <span style="white-space:nowrap;">MV</span>
         <span id="mvNewDot" class="mv-new-red-dot" aria-hidden="true" title="มี MV ใหม่"></span>
       </button>
+      
       <button type="button" id="dhammaArticlesBtn" class="mp3-mini-btn" style="position:relative;flex:1 1 0;min-width:0;justify-content:center;padding:0 6px;gap:5px;font-size:12.5px;border-style:solid;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;box-shadow:none;" title="บทความธรรมะ">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#fbbf24;flex-shrink:0;">
           <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
@@ -8344,7 +8593,7 @@ button[aria-label*="ดาวน์โหลด"] {
       "ทุกข์ไม่ได้เกิดจากเหตุการณ์ แต่เกิดจากใจที่เข้าไปยึด",
       "ให้อภัยคือการปลดปล่อยใจตัวเองให้เบาที่สุด",
       "ลมหายใจปัจจุบัน คือบ้านที่ปลอดภัยที่สุดของใจ",
-      "ทำดีให้สม่ำเสมอ แล้วใจจะร่มเย็นเป็นสุขในทุกวัน"
+      "ทำดีให้สม่ำเสมอ แล้วใจจะร่มเย็นเป็นสุขในทุกวัน" 
     ];
     const dailyQuoteBar = document.getElementById("dailyQuoteBar");
     const dailyQuoteText = document.getElementById("dailyQuoteText");
@@ -9014,7 +9263,7 @@ button[aria-label*="ดาวน์โหลด"] {
     const MV_LIST_URL = "https://raw.githubusercontent.com/poco34183-pixel/path-of-buddha/main/www/videos.txt";
     const MV_CACHE_KEY = "sol_mv_github_cache_v2";
     const MV_LAST_IDX_KEY = "sol_mv_last_idx_v1";
-    const MV_LINE_URL = "https://line.me/ti/p/Ue89mtDWSG"; // ไลน์ วัดป่าสักง่า (เปลี่ยนเป็นลิงก์กลุ่มธรรมะคติธรรมภายหลังได้ตรงนี้)
+    const MV_LINE_URL = "https://line.me/ti/p/Ue89mtDWSG"; // ไลน์ วัดป่าสักง่า (เปลี่ยนเป็นลิงก์กลุ่มธรรมะคตภายหลังได้ตรงนี้)
     const MV_SEEN_KEY = "sol_mv_seen_names_v1";
     const MV_FIRST_SEEN_KEY = "sol_mv_first_seen_v1";
     const MV_COMMITS_URL = "https://api.github.com/repos/poco34183-pixel/path-of-buddha/commits?path=www/videos&per_page=30";
@@ -9822,18 +10071,34 @@ button[aria-label*="ดาวน์โหลด"] {
   const showFolderSongs = async (folderName) => {
     if (statusEl) statusEl.textContent = folderName;
     if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 0;">กำลังโหลดเพลงใน "${folderName}"...</div>`;
-    try {
-      const res = await fetch(`${apiBase}/media/MP3/${encodeURIComponent(folderName)}`);
+        try {
+      // 1. โฟกัสและโหลดรายการเพลงจาก "ในเครื่อง" ก่อนเสมอ (เปิดขึ้นทันทีไม่ต้องรอเน็ต)
       let mp3s = [];
-      if (res.ok) {
-        const files = await res.json();
-        mp3s = Array.isArray(files) ? files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name)) : [];
-        try { localStorage.setItem("pob_sol_songs_" + folderName, JSON.stringify(mp3s)); } catch (e) {}
-      } else {
+      try {
         const cachedSongs = localStorage.getItem("pob_sol_songs_" + folderName);
         if (cachedSongs) mp3s = JSON.parse(cachedSongs);
-      }
+      } catch (e) {}
 
+      // 2. เฉพาะกรณีที่ในเครื่อง "ยังไม่มีข้อมูลเลย" (เปิดครั้งแรก) หรือมีเน็ตและอยากอัปเดตเบื้องหลัง ค่อยดึงจาก GitHub
+      if (mp3s.length === 0) {
+        const res = await fetch(`${apiBase}/media/MP3/${encodeURIComponent(folderName)}`);
+        if (res.ok) {
+          const files = await res.json();
+          mp3s = Array.isArray(files) ? files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name)) : [];
+          try { localStorage.setItem("pob_sol_songs_" + folderName, JSON.stringify(mp3s)); } catch (e) {}
+        }
+      } else if (navigator.onLine) {
+        // อัปเดตรายชื่อเพลงใหม่จาก GitHub เงียบ ๆ เบื้องหลัง ไม่ให้หน้าจอค้างโหลด
+        fetch(`${apiBase}/media/MP3/${encodeURIComponent(folderName)}`)
+          .then(r => r.ok ? r.json() : null)
+          .then(files => {
+            if (Array.isArray(files)) {
+              const fresh = files.filter(f => f.type === "file" && /\.mp3$/i.test(f.name));
+              try { localStorage.setItem("pob_sol_songs_" + folderName, JSON.stringify(fresh)); } catch (e) {}
+            }
+          })
+          .catch(() => {});
+      }
       if (!listEl) return;
       listEl.innerHTML = "";
 
@@ -9878,14 +10143,26 @@ listEl.appendChild(headerRow);
           isThisPlaying = (audioSrc === f.download_url);
         }
         const isPaused = (typeof audio !== "undefined" && audio && audio.paused);
-        const cdHtml = (isThisPlaying && !isPaused) ? `<span class="sol-gold-cd"></span>` : "";
+                        // เช็กชื่อเพลงแบบยืดหยุ่น (ตัด .mp3 และช่องว่างออก เทียบทั้ง curTrack และชื่อหน้าเครื่องเล่น)
+        const clean = (s) => String(s || "").replace(/\.mp3$/i, "").replace(/\s+/g, "").toLowerCase();
+        const curName = clean((curTrack && (curTrack.title || curTrack.name)) || (document.getElementById("npTitle")?.textContent));
+        const thisName = clean(title || f.name);
+        if (!isThisPlaying && curName && thisName && (curName === thisName || curName.includes(thisName) || thisName.includes(curName))) {
+          isThisPlaying = true;
+        }
+                const cdHtml = (isThisPlaying && !isPaused)
+          ? `<span class="sol-mini-disc" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at center,#0f172a 0 22%,#fbbf24 23% 45%,#78350f 46% 62%,#eab308 63% 100%);border:1px solid #fde047;margin-left:auto;margin-right:4px;flex-shrink:0;animation:solDiscSpin 2.2s linear infinite;"></span>`
+          : "";
+        const titleColor = isThisPlaying ? "#fbbf24" : "#f8fafc";
+        const titleWeight = isThisPlaying ? "700" : "400";
 
         // ฝั่งซ้าย: กดเพื่อเล่นเพลง
         const playPart = document.createElement("button");
         playPart.type = "button";
-        playPart.style.cssText = "flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;color:#f8fafc;cursor:pointer;text-align:left;padding:2px 0;";
+        playPart.style.cssText = "flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;color:" + titleColor + ";cursor:pointer;text-align:left;padding:2px 0;";
         playPart.innerHTML = `<span style="color:#fbbf24;font-weight:700;">${idx + 1}</span>
-          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>`;
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${titleColor};font-weight:${titleWeight};flex:1;">${title}</span>
+          ${cdHtml}`;
         playPart.onclick = () => {
           closeModal();
         if (typeof tracks !== "undefined" && typeof loadAndPlay === "function") {
@@ -10272,6 +10549,9 @@ document.addEventListener("click", (e) => {
   
     // ส่งเวลาและความยาวเพลงจริงไปยังหน้าจอล็อก/วิดเจ็ต
     if (typeof audio !== "undefined" && audio) {
+  audio.addEventListener("play", updateSongsOfLifeStatusDot);
+  audio.addEventListener("pause", updateSongsOfLifeStatusDot);
+  audio.addEventListener("ended", updateSongsOfLifeStatusDot);
       audio.addEventListener("loadedmetadata", () => {
         if (currentIndex >= 0 && tracks[currentIndex]) {
           updateMediaSession(tracks[currentIndex], !audio.paused);
@@ -10459,6 +10739,778 @@ document.addEventListener("click", (e) => {
       .catch(() => {});
   }
 })();
+/* === คุมจุดไฟสีเขียวที่ปุ่ม "บทเพลงแห่งชีวิต" ให้ติดเฉพาะตอนเล่นเพลง === */
+(function () {
+  function syncSongsOfLifeDot() {
+    const isPlayingNow =
+      typeof audio !== "undefined" &&
+      audio &&
+      !audio.paused &&
+      !audio.ended &&
+      audio.currentTime >= 0;
+
+    // 1. เช็กจาก id/class ที่เจอบ่อย
+    const knownDots = document.querySelectorAll(
+      ".sol-status-dot, #solStatusDot, .songs-of-life-dot, .sol-playing-dot"
+    );
+    knownDots.forEach((dot) => {
+      dot.style.display = isPlayingNow ? "inline-block" : "none";
+      dot.style.opacity = isPlayingNow ? "1" : "0";
+    });
+
+    // 2. ค้นหาปุ่มที่มีข้อความ "บทเพลงแห่งชีวิต" แล้วคุมจุดสีเขียวด้านในโดยตรง
+    const allButtons = document.querySelectorAll("button, a, div[role='button']");
+    allButtons.forEach((btn) => {
+      if (btn.textContent && btn.textContent.includes("บทเพลงแห่งชีวิต")) {
+        const innerDots = btn.querySelectorAll("span, i, div");
+        innerDots.forEach((el) => {
+          const style = window.getComputedStyle(el);
+          const w = parseFloat(style.width);
+          const h = parseFloat(style.height);
+          const bg = style.backgroundColor || "";
+          // ตรวจจับจุดกลมเล็กๆ สีเขียว (ขนาดไม่เกิน 14px)
+          const isSmallDot = w > 0 && w <= 14 && h > 0 && h <= 14;
+          const isGreen =
+            bg.includes("34, 197, 94") ||   // #22c55e
+            bg.includes("16, 185, 129") ||  // #10b981
+            bg.includes("74, 222, 128") ||  // #4ade80
+            bg.includes("0, 255") ||
+            el.className.toString().toLowerCase().includes("dot");
+
+          if (isSmallDot && isGreen) {
+            el.style.display = isPlayingNow ? "inline-block" : "none";
+            el.style.opacity = isPlayingNow ? "1" : "0";
+          }
+        });
+      }
+    });
+  }
+
+  // ผูกกับเหตุการณ์ของเครื่องเล่นเสียง
+  if (typeof audio !== "undefined" && audio) {
+    ["play", "playing", "pause", "ended", "emptied"].forEach((evt) => {
+      audio.addEventListener(evt, syncSongsOfLifeDot);
+    });
+  }
+
+  // เช็กซ้ำอัตโนมัติทุก 0.4 วินาที เผื่อกรณีมีฟังก์ชันอื่นมาเปิดไฟค้างไว้
+  setInterval(syncSongsOfLifeDot, 400);
+  syncSongsOfLifeDot();
+})();
+/* === เปลี่ยนปุ่ม "กลับ" เป็นวงกลมสีทองมีลูกศรย้อนกลับ (<) เข้าชุดกับปุ่มเต็มจอ === */
+(function () {
+  function styleBackButtonToGold() {
+    const allButtons = document.querySelectorAll("button, a, div[role='button']");
+    allButtons.forEach((btn) => {
+      // หาปุ่มที่มีคำว่า "กลับ" (และไม่ไปยุ่งกับปุ่ม "กลับไปหน้าโฟลเดอร์")
+      const txt = (btn.textContent || "").trim();
+      if (txt === "กลับ") {
+        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+        btn.style.cssText += `
+          width: 28px !important;
+          height: 28px !important;
+          min-width: 28px !important;
+          padding: 0 !important;
+          border-radius: 50% !important;
+          background: rgba(234, 179, 8, 0.16) !important;
+          border: 1px solid #eab308 !important;
+          color: #fde047 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          box-shadow: 0 0 6px rgba(234, 179, 8, 0.25) !important;
+        `;
+      }
+    });
+  }
+
+  styleBackButtonToGold();
+  setInterval(styleBackButtonToGold, 500);
+})();
+/* === เครื่องเล่น MP3 แยกหน้าอิสระ สำหรับ "บทเพลงแห่งชีวิต" (ฉบับรวมชุดเดียวจบ) === */
+(function () {
+  if (window.__solStandalonePlayerLoaded) return;
+  window.__solStandalonePlayerLoaded = true;
+
+  const solAudio = new Audio();
+  let solSongs = [];
+  let solIdx = -1;
+  let solShuffle = false;
+  // 0 = วนทั้งอัลบั้ม, 1 = ล็อกเล่นเพลงเดียว, 2 = ปิดการวน
+  let solRepeatMode = 0;
+  let lastFolderName = "";
+
+  const ICON_PLAY = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
+  const ICON_PAUSE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>`;
+  const ICON_SHUFFLE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>`;
+  const ICON_REPEAT = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>`;
+  const ICON_REPEAT_ONE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="12" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none">1</text></svg>`;
+
+  function fmtTime(sec) {
+    if (!sec || !isFinite(sec)) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  }
+
+  function loadSongsForFolder(folderName) {
+    if (!folderName) return;
+    try {
+      const raw = localStorage.getItem("pob_sol_songs_" + folderName);
+      if (raw) {
+        const files = JSON.parse(raw);
+        if (Array.isArray(files)) {
+          solSongs = files.map((f) => ({
+            title: (f.name || "").replace(/\.mp3$/i, ""),
+            url: f.download_url || ""
+          }));
+        }
+      }
+    } catch (e) {}
+  }
+
+  function updateUI() {
+    const titleEl = document.getElementById("solFullTitle");
+    const statusEl = document.getElementById("solFullStatus");
+    const playBtn = document.getElementById("solFullPlay");
+    const discEl = document.getElementById("solFullDisc");
+    const curTimeEl = document.getElementById("solFullCur");
+    const durTimeEl = document.getElementById("solFullDur");
+    const seekEl = document.getElementById("solFullSeek");
+    const shufBtn = document.getElementById("solFullShuffle");
+    const repBtn = document.getElementById("solFullRepeat");
+
+    const cur = solIdx >= 0 && solSongs[solIdx] ? solSongs[solIdx] : null;
+    if (titleEl) titleEl.textContent = cur ? cur.title : "เลือกเพลงในหน้านี้";
+
+    const isPlaying = !solAudio.paused && !solAudio.ended && !!solAudio.src;
+    if (statusEl) statusEl.textContent = cur ? (isPlaying ? "กำลังเล่น..." : "หยุดชั่วคราว") : "บทเพลงแห่งชีวิต";
+    if (playBtn) playBtn.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
+    if (discEl) discEl.style.animationPlayState = isPlaying ? "running" : "paused";
+
+    if (curTimeEl) curTimeEl.textContent = fmtTime(solAudio.currentTime);
+    if (durTimeEl) durTimeEl.textContent = fmtTime(solAudio.duration);
+    if (seekEl && solAudio.duration > 0) {
+      seekEl.max = Math.floor(solAudio.duration);
+      seekEl.value = Math.floor(solAudio.currentTime);
+    }
+
+    if (shufBtn) {
+      shufBtn.style.color = solShuffle ? "#fde047" : "#94a3b8";
+      shufBtn.innerHTML = ICON_SHUFFLE;
+    }
+    if (repBtn) {
+      if (solRepeatMode === 1) {
+        repBtn.style.color = "#fde047";
+        repBtn.title = "ล็อกเล่นเพลงเดียว";
+        repBtn.innerHTML = ICON_REPEAT_ONE;
+      } else if (solRepeatMode === 0) {
+        repBtn.style.color = "#fde047";
+        repBtn.title = "วนทั้งอัลบั้ม";
+        repBtn.innerHTML = ICON_REPEAT;
+      } else {
+        repBtn.style.color = "#94a3b8";
+        repBtn.title = "ปิดการวนซ้ำ";
+        repBtn.innerHTML = ICON_REPEAT;
+      }
+    }
+
+        const listEl = document.getElementById("mSolFoldersList");
+    if (listEl) {
+      listEl.querySelectorAll(".album-wheel-item").forEach((row) => {
+        // ลบแผ่นซีดีเก่าออกก่อนเพื่อไม่ให้ซ้ำ
+        const oldDisc = row.querySelector(".sol-row-mini-disc");
+        if (oldDisc) oldDisc.remove();
+
+        const btn = row.querySelector("button");
+        if (!btn) return;
+        const txt = (btn.textContent || "").trim();
+        if (!txt || txt.includes("กลับไปหน้าโฟลเดอร์")) return;
+
+        const isMatch = !!(cur && txt.includes(cur.title));
+        const spanTitle = btn.querySelectorAll("span")[1];
+        if (spanTitle) {
+          spanTitle.style.color = isMatch ? "#fbbf24" : "#f8fafc";
+          spanTitle.style.fontWeight = isMatch ? "700" : "400";
+        }
+
+        // ถ้าตรงกับเพลงที่กำลังเล่นอยู่ ให้ใส่แผ่นซีดีเล็ก ๆ สีดำทองหมุนไว้หน้าจุดสถานะ
+        if (isMatch) {
+          const disc = document.createElement("span");
+          disc.className = "sol-row-mini-disc";
+          disc.style.cssText = `
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-left: auto;
+            margin-right: 4px;
+            border: 1px solid #fde047;
+            background: conic-gradient(#0f172a 0deg,#eab308 50deg,#fef08a 75deg,#0f172a 130deg,#000 180deg,#ca8a04 235deg,#fde047 265deg,#0f172a 360deg);
+            box-shadow: 0 0 6px rgba(251,191,36,0.45);
+            position: relative;
+            animation: solDiscSpin 2.2s linear infinite;
+            animation-play-state: ${isPlaying ? "running" : "paused"};
+          `;
+          disc.innerHTML = `<span style="position:absolute;top:50%;left:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:#0f172a;border:1px solid #fbbf24;"></span>`;
+
+          // แทรกไว้ต่อจากปุ่มชื่อเพลง (จะอยู่หน้าจุดสีเขียว/แดง และปุ่มดาวน์โหลดพอดี)
+          btn.insertAdjacentElement("afterend", disc);
+        }
+      });
+    }
+  }
+
+  function playAt(idx) {
+    if (!solSongs.length) return;
+    solIdx = (idx + solSongs.length) % solSongs.length;
+    const item = solSongs[solIdx];
+    if (!item || !item.url) return;
+
+    if (typeof audio !== "undefined" && audio && !audio.paused) {
+      audio.pause();
+    }
+
+    solAudio.src = item.url;
+    solAudio.play().then(() => updateUI()).catch(() => updateUI());
+    updateUI();
+  }
+
+  function playNext() {
+    if (!solSongs.length) return;
+    if (solShuffle && solSongs.length > 1) {
+      let next;
+      do {
+        next = Math.floor(Math.random() * solSongs.length);
+      } while (next === solIdx);
+      playAt(next);
+    } else {
+      playAt(solIdx + 1);
+    }
+  }
+
+  solAudio.addEventListener("play", updateUI);
+  solAudio.addEventListener("pause", updateUI);
+  solAudio.addEventListener("timeupdate", updateUI);
+  solAudio.addEventListener("loadedmetadata", updateUI);
+  solAudio.addEventListener("ended", () => {
+    if (solRepeatMode === 1) {
+      solAudio.currentTime = 0;
+      solAudio.play().then(() => updateUI()).catch(() => updateUI());
+    } else if (solRepeatMode === 0) {
+      playNext();
+    } else {
+      if (solIdx < solSongs.length - 1) playNext();
+      else updateUI();
+    }
+  });
+
+  function buildFullPlayer() {
+    const closeBtn = document.getElementById("mSolCloseBtn");
+    if (!closeBtn) return;
+    const footer = closeBtn.parentElement;
+    if (!footer) return;
+
+    const oldBox = document.getElementById("solMiniPlayerBox");
+    if (oldBox) oldBox.remove();
+
+    if (document.getElementById("solFullPlayerCard")) return;
+
+    footer.style.display = "flex";
+    footer.style.flexDirection = "column";
+    footer.style.gap = "10px";
+    footer.style.width = "100%";
+
+    const card = document.createElement("div");
+    card.id = "solFullPlayerCard";
+    card.style.cssText = `
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(30,41,59,0.92));
+      border: 1px solid rgba(251,191,36,0.55);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 0 12px rgba(251,191,36,0.12);
+    `;
+
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+        <div id="solFullDisc" style="width:42px;height:42px;border-radius:50%;flex-shrink:0;border:1.5px solid #fbbf24;background:conic-gradient(#0f172a 0deg,#eab308 45deg,#fef08a 70deg,#1e293b 120deg,#000 180deg,#ca8a04 230deg,#fde047 260deg,#0f172a 360deg);display:flex;align-items:center;justify-content:center;animation:solDiscSpin 3s linear infinite;animation-play-state:paused;">
+          <div style="width:12px;height:12px;border-radius:50%;background:#0f172a;border:1.5px solid #fbbf24;"></div>
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div id="solFullTitle" style="color:#fde047;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">เลือกเพลงในหน้านี้</div>
+          <div id="solFullStatus" style="color:#94a3b8;font-size:12px;margin-top:2px;">บทเพลงแห่งชีวิต</div>
+        </div>
+      </div>
+
+      <input id="solFullSeek" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:4px;margin:2px 0;">
+      <div style="display:flex;justify-content:space-between;color:#94a3b8;font-size:11px;margin-bottom:8px;">
+        <span id="solFullCur">0:00</span>
+        <span id="solFullDur">0:00</span>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-around;">
+        <button type="button" id="solFullShuffle" title="สุ่มเพลง" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">${ICON_SHUFFLE}</button>
+        <button type="button" id="solFullPrev" title="เพลงก่อนหน้า" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;font-size:14px;cursor:pointer;">⏮</button>
+        <button type="button" id="solFullPlay" title="เล่น/หยุด" style="width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;cursor:pointer;box-shadow:0 0 12px rgba(251,191,36,0.45);display:inline-flex;align-items:center;justify-content:center;">${ICON_PLAY}</button>
+        <button type="button" id="solFullNext" title="เพลงถัดไป" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;font-size:14px;cursor:pointer;">⏭</button>
+        <button type="button" id="solFullRepeat" title="วนทั้งอัลบั้ม" style="background:none;border:none;color:#fde047;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">${ICON_REPEAT}</button>
+      </div>
+    `;
+
+    footer.insertBefore(card, closeBtn);
+    closeBtn.style.alignSelf = "flex-end";
+
+    document.getElementById("solFullPlay").onclick = () => {
+      const playBtn = document.getElementById("solFullPlay");
+      if (solAudio.src && !solAudio.paused) {
+        solAudio.pause();
+        if (playBtn) playBtn.innerHTML = ICON_PLAY;
+      } else if (solAudio.src) {
+        if (typeof audio !== "undefined" && audio && !audio.paused) audio.pause();
+        solAudio.play().then(() => {
+          if (playBtn) playBtn.innerHTML = ICON_PAUSE;
+          updateUI();
+        }).catch(() => updateUI());
+      } else if (solSongs.length > 0) {
+        playAt(0);
+      }
+    };
+
+    document.getElementById("solFullPrev").onclick = () => playAt(solIdx <= 0 ? solSongs.length - 1 : solIdx - 1);
+    document.getElementById("solFullNext").onclick = playNext;
+    document.getElementById("solFullShuffle").onclick = () => {
+      solShuffle = !solShuffle;
+      updateUI();
+    };
+    document.getElementById("solFullRepeat").onclick = () => {
+      solRepeatMode = (solRepeatMode + 1) % 3;
+      updateUI();
+    };
+    document.getElementById("solFullSeek").oninput = (e) => {
+      if (solAudio.duration > 0) solAudio.currentTime = Number(e.target.value);
+    };
+
+    updateUI();
+  }
+
+  document.addEventListener("click", (e) => {
+    const listEl = document.getElementById("mSolFoldersList");
+    if (!listEl || !listEl.contains(e.target)) return;
+
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim();
+    if (!txt || txt.includes("กลับไปหน้าโฟลเดอร์") || btn.disabled) return;
+
+    const statusEl = document.getElementById("mSolStatus");
+    const folderName = ((statusEl && statusEl.textContent) || "").replace(/\s*\(\d+\s*เพลง\)\s*$/, "").trim();
+    loadSongsForFolder(folderName);
+
+    const foundIdx = solSongs.findIndex((s) => txt.includes(s.title));
+    if (foundIdx >= 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      playAt(foundIdx);
+    }
+  }, true);
+
+  setInterval(() => {
+    const statusEl = document.getElementById("mSolStatus");
+    if (!statusEl) return;
+    buildFullPlayer();
+    const folderName = (statusEl.textContent || "").replace(/\s*\(\d+\s*เพลง\)\s*$/, "").trim();
+    if (folderName && folderName !== lastFolderName) {
+      lastFolderName = folderName;
+      loadSongsForFolder(folderName);
+      updateUI();
+    }
+  }, 600);
+})();
+/* === หลอดแสดงสถานะดาวน์โหลดสีทองขนาดเล็ก ใต้แถวปุ่ม "กลับไปหน้าโฟลเดอร์" === */
+(function () {
+  if (window.__solDlBarLoaded) return;
+  window.__solDlBarLoaded = true;
+
+  function ensureDlBar() {
+    const listEl = document.getElementById("mSolFoldersList");
+    if (!listEl) return;
+
+    // หาแถวหัวข้อที่มีคำว่า "download" หรือปุ่ม "กลับไปหน้าโฟลเดอร์"
+    const headerRow = listEl.firstElementChild;
+    if (!headerRow || !(headerRow.textContent || "").includes("download")) return;
+
+    let barWrap = document.getElementById("solDlProgressWrap");
+    if (!barWrap) {
+      barWrap = document.createElement("div");
+      barWrap.id = "solDlProgressWrap";
+      barWrap.style.cssText = `
+        width: 100%;
+        margin: -2px 0 10px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      `;
+      barWrap.innerHTML = `
+        <div style="width:100%;height:4px;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden;border:1px solid rgba(251,191,36,0.28);">
+          <div id="solDlProgressFill" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#d97706,#fbbf24,#fef08a);box-shadow:0 0 8px rgba(251,191,36,0.65);transition:width 0.35s ease;"></div>
+        </div>
+        <div id="solDlProgressText" style="font-size:10px;color:#fde047;text-align:right;letter-spacing:0.3px;"></div>
+      `;
+      headerRow.insertAdjacentElement("afterend", barWrap);
+    }
+
+    // นับจำนวนเพลงทั้งหมดและจำนวนเพลงที่โหลดเสร็จแล้ว (มีเครื่องหมาย ✓)
+    const rows = Array.from(listEl.querySelectorAll(".album-wheel-item")).filter(
+      (el) => !(el.textContent || "").includes("กลับไปหน้าโฟลเดอร์")
+    );
+    const total = rows.length;
+    if (total === 0) {
+      barWrap.style.display = "none";
+      return;
+    }
+    barWrap.style.display = "flex";
+
+    let done = 0;
+    let isDownloading = false;
+    rows.forEach((row) => {
+      const buttons = row.querySelectorAll("button");
+      const dlBtn = buttons[buttons.length - 1];
+      if (!dlBtn) return;
+      const txt = (dlBtn.textContent || "").trim();
+      if (txt.includes("✓") || txt.includes("✔")) {
+        done++;
+      } else if (dlBtn.disabled) {
+        isDownloading = true;
+      }
+    });
+
+    const pct = Math.round((done / total) * 100);
+    const fill = document.getElementById("solDlProgressFill");
+    const text = document.getElementById("solDlProgressText");
+
+    if (fill) {
+      fill.style.width = `${pct}%`;
+      fill.style.opacity = isDownloading ? "0.85" : "1";
+    }
+    if (text) {
+      if (isDownloading) {
+        text.textContent = `กำลังดาวน์โหลด... (${done}/${total})`;
+      } else if (done === total) {
+        text.textContent = `ดาวน์โหลดครบแล้ว (${done}/${total})`;
+      } else {
+        text.textContent = `ดาวน์โหลดแล้ว ${done}/${total} เพลง (${pct}%)`;
+      }
+    }
+  }
+
+  setInterval(ensureDlBar, 400);
+})();
+/* === เครื่องเล่น MP3 แยกหน้าอิสระ สำหรับ "อัลบั้มธรรมะ" (ฉบับรวมชุดเดียวจบ) === */
+(function () {
+  if (window.__dhammaStandalonePlayerLoaded) return;
+  window.__dhammaStandalonePlayerLoaded = true;
+
+  const dhAudio = new Audio();
+  let dhSongs = [];
+  let dhIdx = -1;
+  let dhShuffle = false;
+  // 0 = วนทั้งอัลบั้ม, 1 = ล็อกเล่นเพลงเดียว, 2 = ปิดการวน
+  let dhRepeatMode = 0;
+
+  const ICON_PLAY = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
+  const ICON_PAUSE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>`;
+  const ICON_SHUFFLE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>`;
+  const ICON_REPEAT = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>`;
+  const ICON_REPEAT_ONE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="12" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none">1</text></svg>`;
+
+  function fmtTime(sec) {
+    if (!sec || !isFinite(sec)) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  }
+
+  // ค้นหาทั้งหน้าหลัก "อัลบั้มธรรมะ" และหน้าข้างในโฟลเดอร์ทุกโฟลเดอร์
+  function findDhammaModal() {
+    const candidates = document.querySelectorAll(".modal-overlay.open, [class*='modal'].open, #modalOverlay.open");
+    for (const overlay of candidates) {
+      const txt = overlay.textContent || "";
+      const isDhammaPage =
+        (txt.includes("อัลบั้มธรรมะ") || txt.includes("รายการอัลบั้ม") || txt.includes("โหลดทั้งอัลบั้ม")) &&
+        !txt.includes("บทเพลงแห่งชีวิต");
+
+      if (isDhammaPage) {
+        const btns = Array.from(overlay.querySelectorAll("button"));
+        const closeBtn = btns.find((b) => (b.textContent || "").trim() === "ปิด");
+        if (closeBtn) return { overlay, closeBtn };
+      }
+    }
+    return null;
+  }
+
+  function updateUI() {
+    const titleEl = document.getElementById("dhFullTitle");
+    const statusEl = document.getElementById("dhFullStatus");
+    const playBtn = document.getElementById("dhFullPlay");
+    const discEl = document.getElementById("dhFullDisc");
+    const curTimeEl = document.getElementById("dhFullCur");
+    const durTimeEl = document.getElementById("dhFullDur");
+    const seekEl = document.getElementById("dhFullSeek");
+    const shufBtn = document.getElementById("dhFullShuffle");
+    const repBtn = document.getElementById("dhFullRepeat");
+
+    const cur = dhIdx >= 0 && dhSongs[dhIdx] ? dhSongs[dhIdx] : null;
+    if (titleEl) titleEl.textContent = cur ? cur.title : "เลือกเสียงธรรมในหน้านี้";
+
+    const isPlaying = !dhAudio.paused && !dhAudio.ended && !!dhAudio.src;
+    if (statusEl) statusEl.textContent = cur ? (isPlaying ? "กำลังเล่น..." : "หยุดชั่วคราว") : "อัลบั้มธรรมะ";
+    if (playBtn) playBtn.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
+    if (discEl) discEl.style.animationPlayState = isPlaying ? "running" : "paused";
+
+    if (curTimeEl) curTimeEl.textContent = fmtTime(dhAudio.currentTime);
+    if (durTimeEl) durTimeEl.textContent = fmtTime(dhAudio.duration);
+    if (seekEl && dhAudio.duration > 0) {
+      seekEl.max = Math.floor(dhAudio.duration);
+      seekEl.value = Math.floor(dhAudio.currentTime);
+    }
+
+    if (shufBtn) {
+      shufBtn.style.color = dhShuffle ? "#fde047" : "#94a3b8";
+      shufBtn.innerHTML = ICON_SHUFFLE;
+    }
+    if (repBtn) {
+      if (dhRepeatMode === 1) {
+        repBtn.style.color = "#fde047";
+        repBtn.title = "ล็อกเล่นเพลงเดียว";
+        repBtn.innerHTML = ICON_REPEAT_ONE;
+      } else if (dhRepeatMode === 0) {
+        repBtn.style.color = "#fde047";
+        repBtn.title = "วนทั้งอัลบั้ม";
+        repBtn.innerHTML = ICON_REPEAT;
+      } else {
+        repBtn.style.color = "#94a3b8";
+        repBtn.title = "ปิดการวนซ้ำ";
+        repBtn.innerHTML = ICON_REPEAT;
+      }
+    }
+  }
+
+  function playAt(idx) {
+    if (!dhSongs.length) return;
+    dhIdx = (idx + dhSongs.length) % dhSongs.length;
+    const item = dhSongs[dhIdx];
+    if (!item || !item.url) return;
+
+    if (typeof audio !== "undefined" && audio && !audio.paused) {
+      audio.pause();
+    }
+
+    dhAudio.src = item.url;
+    dhAudio.play().then(() => updateUI()).catch(() => updateUI());
+    updateUI();
+  }
+
+  function playNext() {
+    if (!dhSongs.length) return;
+    if (dhShuffle && dhSongs.length > 1) {
+      let next;
+      do { next = Math.floor(Math.random() * dhSongs.length); } while (next === dhIdx);
+      playAt(next);
+    } else {
+      playAt(dhIdx + 1);
+    }
+  }
+
+  dhAudio.addEventListener("play", updateUI);
+  dhAudio.addEventListener("pause", updateUI);
+  dhAudio.addEventListener("timeupdate", updateUI);
+  dhAudio.addEventListener("loadedmetadata", updateUI);
+  dhAudio.addEventListener("ended", () => {
+    if (dhRepeatMode === 1) {
+      dhAudio.currentTime = 0;
+      dhAudio.play().then(() => updateUI()).catch(() => updateUI());
+    } else if (dhRepeatMode === 0) {
+      playNext();
+    } else {
+      if (dhIdx < dhSongs.length - 1) playNext();
+      else updateUI();
+    }
+  });
+
+  function buildDhammaPlayer() {
+    const found = findDhammaModal();
+    if (!found) return;
+    const { overlay, closeBtn } = found;
+
+    let card = document.getElementById("dhFullPlayerCard");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "dhFullPlayerCard";
+      card.style.cssText = `
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        margin: 8px 0 12px 0;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(30,41,59,0.92));
+        border: 1px solid rgba(251,191,36,0.55);
+        box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 0 12px rgba(251,191,36,0.12);
+      `;
+
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <div id="dhFullDisc" style="width:42px;height:42px;border-radius:50%;flex-shrink:0;border:1.5px solid #fbbf24;background:conic-gradient(#0f172a 0deg,#eab308 45deg,#fef08a 70deg,#1e293b 120deg,#000 180deg,#ca8a04 230deg,#fde047 260deg,#0f172a 360deg);display:flex;align-items:center;justify-content:center;animation:solDiscSpin 3s linear infinite;animation-play-state:paused;">
+            <div style="width:12px;height:12px;border-radius:50%;background:#0f172a;border:1.5px solid #fbbf24;"></div>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div id="dhFullTitle" style="color:#fde047;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">เลือกเสียงธรรมในหน้านี้</div>
+            <div id="dhFullStatus" style="color:#94a3b8;font-size:12px;margin-top:2px;">อัลบั้มธรรมะ</div>
+          </div>
+        </div>
+
+        <input id="dhFullSeek" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:4px;margin:2px 0;">
+        <div style="display:flex;justify-content:space-between;color:#94a3b8;font-size:11px;margin-bottom:8px;">
+          <span id="dhFullCur">0:00</span>
+          <span id="dhFullDur">0:00</span>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-around;">
+          <button type="button" id="dhFullShuffle" title="สุ่มเพลง" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">${ICON_SHUFFLE}</button>
+          <button type="button" id="dhFullPrev" title="ก่อนหน้า" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;font-size:14px;cursor:pointer;">⏮</button>
+          <button type="button" id="dhFullPlay" title="เล่น/หยุด" style="width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;cursor:pointer;box-shadow:0 0 12px rgba(251,191,36,0.45);display:inline-flex;align-items:center;justify-content:center;">${ICON_PLAY}</button>
+          <button type="button" id="dhFullNext" title="ถัดไป" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,191,36,0.45);background:rgba(234,179,8,0.12);color:#fbbf24;font-size:14px;cursor:pointer;">⏭</button>
+          <button type="button" id="dhFullRepeat" title="วนทั้งอัลบั้ม" style="background:none;border:none;color:#fde047;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">${ICON_REPEAT}</button>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const btnPlay = document.getElementById("dhFullPlay");
+        const btnPrev = document.getElementById("dhFullPrev");
+        const btnNext = document.getElementById("dhFullNext");
+        const btnShuf = document.getElementById("dhFullShuffle");
+        const btnRep = document.getElementById("dhFullRepeat");
+        const seekEl = document.getElementById("dhFullSeek");
+
+        if (btnPlay) btnPlay.onclick = () => {
+          if (dhAudio.src && !dhAudio.paused) {
+            dhAudio.pause();
+            btnPlay.innerHTML = ICON_PLAY;
+          } else if (dhAudio.src) {
+            if (typeof audio !== "undefined" && audio && !audio.paused) audio.pause();
+            dhAudio.play().then(() => { btnPlay.innerHTML = ICON_PAUSE; updateUI(); }).catch(() => updateUI());
+          } else if (dhSongs.length > 0) {
+            playAt(0);
+          }
+        };
+        if (btnPrev) btnPrev.onclick = () => playAt(dhIdx <= 0 ? dhSongs.length - 1 : dhIdx - 1);
+        if (btnNext) btnNext.onclick = playNext;
+        if (btnShuf) btnShuf.onclick = () => { dhShuffle = !dhShuffle; updateUI(); };
+        if (btnRep) btnRep.onclick = () => { dhRepeatMode = (dhRepeatMode + 1) % 3; updateUI(); };
+        if (seekEl) seekEl.oninput = (e) => {
+          if (dhAudio.duration > 0) dhAudio.currentTime = Number(e.target.value);
+        };
+      }, 0);
+    }
+
+    // จัดวางตำแหน่ง: ถ้าอยู่ข้างในโฟลเดอร์ให้วางใต้ปุ่ม "← รายการอัลบั้ม" ถ้าอยู่หน้าหลักให้วางเหนือปุ่ม "ปิด"
+    const allBtns = Array.from(overlay.querySelectorAll("button"));
+    const backBtn = allBtns.find((b) => (b.textContent || "").includes("รายการอัลบั้ม"));
+
+    if (backBtn) {
+      const headerRow = backBtn.parentElement;
+      if (headerRow && headerRow.nextElementSibling !== card) {
+        headerRow.insertAdjacentElement("afterend", card);
+      }
+    } else {
+      const footer = closeBtn.parentElement;
+      if (footer) {
+        footer.style.display = "flex";
+        footer.style.flexDirection = "column";
+        footer.style.alignItems = "stretch";
+        footer.style.gap = "10px";
+        footer.style.width = "100%";
+        footer.style.boxSizing = "border-box";
+        if (card.nextElementSibling !== closeBtn) {
+          footer.insertBefore(card, closeBtn);
+        }
+      }
+    }
+
+    closeBtn.style.width = "auto";
+    closeBtn.style.minWidth = "72px";
+    closeBtn.style.height = "38px";
+    closeBtn.style.padding = "0 18px";
+    closeBtn.style.alignSelf = "flex-end";
+    closeBtn.style.borderRadius = "12px";
+    closeBtn.style.margin = "0";
+    closeBtn.style.flexShrink = "0";
+
+    updateUI();
+  }
+
+  // ดักการคลิกชื่อเสียงธรรมในหน้า "อัลบั้มธรรมะ" (รองรับทั้ง button, div, li, span) ไม่ให้เด้งไปหน้าหลัก
+  document.addEventListener("click", (e) => {
+    const found = findDhammaModal();
+    if (!found) return;
+    const { overlay } = found;
+    if (!overlay.contains(e.target)) return;
+    if (e.target.closest("#dhFullPlayerCard")) return;
+
+    const targetEl = e.target.closest("button, [onclick], .album-wheel-item, li") || e.target;
+    const txt = (targetEl.textContent || "").trim();
+
+    if (
+      !txt ||
+      txt === "ปิด" ||
+      txt.includes("รายการอัลบั้ม") ||
+      txt.includes("เปิด") ||
+      txt.includes("โหลด")
+    ) {
+      return;
+    }
+
+    const clean = (s) =>
+      String(s || "")
+        .replace(/\.mp3$/i, "")
+        .replace(/^\d+[\.\s-]*/, "")
+        .replace(/โหลด.*$/, "")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+
+    const clickedClean = clean(txt);
+    if (!clickedClean) return;
+
+    let matchedList = [];
+    if (typeof tracks !== "undefined" && Array.isArray(tracks) && tracks.length > 0) {
+      matchedList = tracks
+        .filter((t) => t && (t.url || t.download_url))
+        .map((t) => ({
+          title: (t.title || t.name || "").replace(/\.mp3$/i, ""),
+          url: t.url || t.download_url || ""
+        }));
+    }
+
+    const foundIdx = matchedList.findIndex((s) => {
+      const sc = clean(s.title);
+      return sc && (sc === clickedClean || clickedClean.includes(sc) || sc.includes(clickedClean));
+    });
+
+    if (foundIdx >= 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      dhSongs = matchedList;
+      playAt(foundIdx);
+    }
+  }, true);
+
+  setInterval(buildDhammaPlayer, 500);
+})();
+
   </script>
 </body>
 </html>
