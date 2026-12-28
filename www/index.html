@@ -11681,136 +11681,123 @@ document.addEventListener("click", (e) => {
       }
     };
   })();
-    // === ระบบเชื่อมต่อ Android Media Widget & หน้าจอล็อก (Media Session API) ===
-  (function initSolMediaSessionSync() {
+      // === ระบบเชื่อมต่อ Android Media Widget แบบดักจับทุกเสียงในแอป ===
+  (function initGlobalMediaSession() {
     if (!("mediaSession" in navigator)) return;
 
-    // ฟังก์ชันอัปเดตสถานะ Play/Pause และแถบเวลาจริงไปยังหน้าจอล็อก/วิดเจ็ต
-    function syncMediaSession(audioEl) {
-      if (!audioEl) return;
+    let currentActiveAudio = null;
 
-      // 1) ส่งสถานะ เล่น / หยุด ให้ตรงกับความเป็นจริง
-      navigator.mediaSession.playbackState = audioEl.paused ? "paused" : "playing";
+    function syncWidgetState(el) {
+      if (!el || currentActiveAudio !== el) return;
+      navigator.mediaSession.playbackState = el.paused ? "paused" : "playing";
 
-      // 2) ส่งตำแหน่งเวลาปัจจุบันและเวลาทั้งหมด (ทำให้แถบเวลาบนหน้าจอล็อกวิ่งตรงเป๊ะ)
       if (typeof navigator.mediaSession.setPositionState === "function") {
-        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+        if (isFinite(el.duration) && el.duration > 0) {
           try {
             navigator.mediaSession.setPositionState({
-              duration: audioEl.duration,
-              playbackRate: audioEl.playbackRate || 1,
-              position: Math.min(Math.max(0, audioEl.currentTime), audioEl.duration)
+              duration: el.duration,
+              playbackRate: el.playbackRate || 1,
+              position: Math.min(Math.max(0, el.currentTime), el.duration)
             });
           } catch (e) {}
         }
       }
     }
 
-    // ฟังก์ชันอัปเดตชื่อเพลงและศิลปินบนวิดเจ็ต
-    function updateMediaMetadata(audioEl) {
+    function updateWidgetTitle(el) {
       let title = "เส้นทางแห่งพุทธะ";
       let artist = "วัดป่าสักง่า - Path of Buddha";
 
-      // ดึงชื่อเพลงที่กำลังเล่นจากหน้าจอ (รองรับทั้งหน้าหลักและหน้าบทเพลงแห่งชีวิต)
-      const solTitle = document.getElementById("solFsTopTitle");
-      const npTitle = document.getElementById("npTitle");
-      const isSolPlaying = (typeof solAudio !== "undefined" && audioEl === solAudio);
+      // เช็กจากหน้าจอที่เปิดอยู่ ณ ขณะนั้น (ถ้าเปิดหน้าเต็มจอบทเพลงแห่งชีวิตอยู่)
+      const solFs = document.getElementById("solFullScreenModal");
+      const solTitleEl = document.getElementById("solFsTopTitle");
+      const isSolVisible = solFs && solFs.style.display !== "none" && solFs.offsetParent !== null;
 
-      if (isSolPlaying && solTitle && solTitle.textContent.trim()) {
-        title = solTitle.textContent.trim();
+      if (isSolVisible && solTitleEl && solTitleEl.textContent.trim()) {
+        title = solTitleEl.textContent.trim();
         artist = "เส้นทางแห่งพุทธะ • บทเพลงแห่งชีวิต";
-      } else if (npTitle && npTitle.textContent.trim() && npTitle.textContent.trim() !== "ยังไม่ได้เลือกเพลง") {
-        title = npTitle.textContent.trim();
-        const npArt = document.getElementById("npArtist");
-        if (npArt && npArt.textContent.trim()) artist = npArt.textContent.trim();
+      } else {
+        const npTitleEl = document.getElementById("npTitle");
+        if (npTitleEl && npTitleEl.textContent.trim() && npTitleEl.textContent.trim() !== "ยังไม่ได้เลือกเพลง") {
+          title = npTitleEl.textContent.trim();
+          const npArtEl = document.getElementById("npArtist");
+          if (npArtEl && npArtEl.textContent.trim()) artist = npArtEl.textContent.trim();
+        }
       }
 
       navigator.mediaSession.metadata = new MediaMetadata({
         title: title,
         artist: artist,
         album: "Path of Buddha",
-        artwork: [
-          // ใช้ไอคอนแอปที่มีอยู่หรือรูปปก CD ถ้ามี
-          { src: "icon.png", sizes: "512x512", type: "image/png" }
-        ]
+        artwork: [{ src: "icon.png", sizes: "512x512", type: "image/png" }]
       });
     }
 
-    // ดักฟังการทำงานของเครื่องเล่นเสียงทุกตัว (<audio>) ในแอปแบบอัตโนมัติ
-    let activeAudio = null;
+    // ดักจับทุกครั้งที่มีการสั่ง .play() จากเครื่องเล่นเสียงใด ๆ ในแอป (รวมถึง new Audio() ที่ซ่อนอยู่)
+    const origPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const el = this;
+      currentActiveAudio = el;
 
-    function bindAudioEvents(el) {
-      if (!el || el.dataset.solMsBound) return;
-      el.dataset.solMsBound = "1";
-
-      el.addEventListener("play", () => {
-        activeAudio = el;
-        updateMediaMetadata(el);
-        syncMediaSession(el);
-      });
-      el.addEventListener("pause", () => {
-        if (activeAudio === el) syncMediaSession(el);
-      });
-      el.addEventListener("timeupdate", () => {
-        if (activeAudio === el && !el.paused) syncMediaSession(el);
-      });
-      el.addEventListener("ratechange", () => {
-        if (activeAudio === el) syncMediaSession(el);
-      });
-      el.addEventListener("seeked", () => {
-        if (activeAudio === el) syncMediaSession(el);
-      });
-      el.addEventListener("loadedmetadata", () => {
-        if (activeAudio === el) {
-          updateMediaMetadata(el);
-          syncMediaSession(el);
-        }
-      });
-    }
-
-    // ค้นหาและผูก Event กับแท็ก <audio> ทุกตัว (เช็กซ้ำเผื่อมีการสร้างใหม่ภายหลัง)
-    setInterval(() => {
-      document.querySelectorAll("audio").forEach(bindAudioEvents);
-      if (typeof solAudio !== "undefined" && solAudio instanceof HTMLAudioElement) {
-        bindAudioEvents(solAudio);
+      if (!el.dataset.solGlobalMsBound) {
+        el.dataset.solGlobalMsBound = "1";
+        el.addEventListener("play", () => {
+          currentActiveAudio = el;
+          updateWidgetTitle(el);
+          syncWidgetState(el);
+        });
+        el.addEventListener("pause", () => syncWidgetState(el));
+        el.addEventListener("timeupdate", () => {
+          if (!el.paused) syncWidgetState(el);
+        });
+        el.addEventListener("seeked", () => syncWidgetState(el));
+        el.addEventListener("ratechange", () => syncWidgetState(el));
+        el.addEventListener("loadedmetadata", () => {
+          updateWidgetTitle(el);
+          syncWidgetState(el);
+        });
       }
-      if (typeof audio !== "undefined" && audio instanceof HTMLAudioElement) {
-        bindAudioEvents(audio);
-      }
-    }, 1000);
 
-    // === ตั้งค่าปุ่มกดบน Widget Android และหน้าจอล็อก ===
+      updateWidgetTitle(el);
+      syncWidgetState(el);
+      return origPlay.apply(this, arguments);
+    };
+
+    // ปุ่มควบคุมบน Widget Android และหน้าจอล็อก
     navigator.mediaSession.setActionHandler("play", () => {
-      if (activeAudio) activeAudio.play().catch(() => {});
+      if (currentActiveAudio) currentActiveAudio.play().catch(() => {});
     });
     navigator.mediaSession.setActionHandler("pause", () => {
-      if (activeAudio) activeAudio.pause();
+      if (currentActiveAudio) currentActiveAudio.pause();
     });
     navigator.mediaSession.setActionHandler("seekto", (details) => {
-      if (activeAudio && isFinite(details.seekTime)) {
-        activeAudio.currentTime = details.seekTime;
-        syncMediaSession(activeAudio);
+      if (currentActiveAudio && isFinite(details.seekTime)) {
+        currentActiveAudio.currentTime = details.seekTime;
+        syncWidgetState(currentActiveAudio);
       }
     });
     navigator.mediaSession.setActionHandler("previoustrack", () => {
-      // กดปุ่มเพลงก่อนหน้าตามหน้าจอที่กำลังเปิดเล่นอยู่
-      const solPrev = document.querySelector("#solFullScreenModal button[id*='prev'], #solFullScreenModal button[onclick*='prev']");
-      if (solPrev && typeof solAudio !== "undefined" && activeAudio === solAudio) {
-        solPrev.click();
+      const solFs = document.getElementById("solFullScreenModal");
+      const isSolVisible = solFs && solFs.style.display !== "none";
+      if (isSolVisible) {
+        const btn = solFs.querySelector("button[id*='prev'], button[id*='Prev'], button[onclick*='prev']");
+        if (btn) btn.click();
       } else if (typeof prevTrack === "function") {
         prevTrack();
       }
     });
     navigator.mediaSession.setActionHandler("nexttrack", () => {
-      // กดปุ่มเพลงถัดไปตามหน้าจอที่กำลังเปิดเล่นอยู่
-      const solNext = document.querySelector("#solFullScreenModal button[id*='next'], #solFullScreenModal button[onclick*='next']");
-      if (solNext && typeof solAudio !== "undefined" && activeAudio === solAudio) {
-        solNext.click();
+      const solFs = document.getElementById("solFullScreenModal");
+      const isSolVisible = solFs && solFs.style.display !== "none";
+      if (isSolVisible) {
+        const btn = solFs.querySelector("button[id*='next'], button[id*='Next'], button[onclick*='next']");
+        if (btn) btn.click();
       } else if (typeof nextTrack === "function") {
         nextTrack();
       }
     });
   })();
+
 </script>
 </body>
 </html>
