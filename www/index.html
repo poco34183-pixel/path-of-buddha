@@ -10310,10 +10310,32 @@ dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-ra
 
           try {
             const cache = await caches.open("pob-offline-mp3");
-            const resp = await fetch(f.download_url);
-            if (!resp.ok) throw new Error("download failed");
-            await cache.put(f.download_url, resp);
-            if (window.showSolDownloadLine) window.showSolDownloadLine(false);
+                    const resp = await fetch(f.download_url);
+        if (!resp.ok) throw new Error("download failed");
+
+        const contentLength = resp.headers.get("content-length");
+        const total = contentLength ? parseInt(contentLength, 10) : 0;
+
+        if (total && resp.body) {
+          const reader = resp.body.getReader();
+          const chunks = [];
+          let received = 0;
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.length;
+            const pct = (received / total) * 100;
+            if (window.showSolDownloadLine) window.showSolDownloadLine(true, pct);
+          }
+          const blob = new Blob(chunks, { type: resp.headers.get("content-type") || "audio/mpeg" });
+          await cache.put(f.download_url, new Response(blob, { status: 200, headers: resp.headers }));
+          if (window.showSolDownloadLine) window.showSolDownloadLine(true, 100);
+        } else {
+          await cache.put(f.download_url, resp.clone());
+          if (window.showSolDownloadLine) window.showSolDownloadLine(true, 100);
+        }
             markCached();
             if (typeof showToast === "function") showToast(`เก็บ "${title}" ไว้ฟังออฟไลน์แล้ว`);
           } catch (err) {
@@ -10321,7 +10343,9 @@ dot.style.cssText = "width:6px;height:6px;min-width:6px;min-height:6px;border-ra
             if (typeof showToast === "function") showToast("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่", true);
           } finally {
             dlBtn.disabled = false;
-            if (window.showSolDownloadLine) window.showSolDownloadLine(false);
+                    setTimeout(() => {
+          if (window.showSolDownloadLine) window.showSolDownloadLine(false);
+        }, 500);
           }
         };
 
@@ -11549,76 +11573,95 @@ document.addEventListener("click", (e) => {
 })();
 
 })();   // <--- เติมบรรทัดนี้เพิ่มอีก 1 บรรทัด เพื่อปิดบล็อกด้านบนที่ขาดไปครับ
-  // === เส้นสถานะดาวน์โหลดสีทอง (2px) ใต้ปุ่ม "กลับไปหน้าโฟลเดอร์" ===
-  (function initSolGoldDownloadLine() {
-    if (!document.getElementById("solGoldDlStyle")) {
-      const st = document.createElement("style");
-      st.id = "solGoldDlStyle";
-      st.textContent = `
-        @keyframes solGoldSlide {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(350%); }
-        }
-        #solGoldDlWrap {
-          width: 100%;
-          height: 2px;
-          background: rgba(234, 179, 8, 0.18);
-          border-radius: 999px;
-          overflow: hidden;
-          margin: 6px 0 4px;
-          display: none;
-        }
-        #solGoldDlBar {
-          height: 100%;
-          width: 32%;
-          background: linear-gradient(90deg, transparent, #fde047, #eab308, #fef08a, transparent);
-          border-radius: 999px;
-          box-shadow: 0 0 6px rgba(250, 204, 21, 0.8);
-          animation: solGoldSlide 1.2s ease-in-out infinite;
-        }
-      `;
-      document.head.appendChild(st);
-    }
-
-      function ensureGoldLine() {
-      let wrap = document.getElementById("solGoldDlWrap");
-      if (wrap) return wrap;
-      // เจาะจงหาเฉพาะแท็ก button ที่มีคำว่า "กลับไปหน้าโฟลเดอร์"
-      const btns = Array.from(document.querySelectorAll("button"));
-      const backBtn = btns.find(el => (el.textContent || "").trim().includes("กลับไปหน้าโฟลเดอร์"));
-      if (!backBtn) return null;
-
-      wrap = document.createElement("div");
-      wrap.id = "solGoldDlWrap";
-      wrap.innerHTML = `<div id="solGoldDlBar"></div>`;
-
-      // แทรกไว้ใต้แถวของปุ่มกลับไปหน้าโฟลเดอร์โดยตรง
-      const row = backBtn.parentElement || backBtn;
-      row.insertAdjacentElement("afterend", wrap);
-      return wrap;
-    }
-
-    // ฟังก์ชันเปิด/ปิดเส้นสีทอง (เรียกใช้จากตรงไหนก็ได้)
-    window.showSolDownloadLine = function (show, percent) {
-      const wrap = ensureGoldLine();
-      if (!wrap) return;
-      const bar = document.getElementById("solGoldDlBar");
-      if (show) {
-        wrap.style.display = "block";
-        if (typeof percent === "number" && isFinite(percent)) {
-          bar.style.animation = "none";
-          bar.style.width = Math.max(0, Math.min(100, percent)) + "%";
-          bar.style.background = "linear-gradient(90deg, #ca8a04, #fde047)";
-        } else {
-          bar.style.animation = "solGoldSlide 1.2s ease-in-out infinite";
-          bar.style.width = "32%";
-          bar.style.background = "linear-gradient(90deg, transparent, #fde047, #eab308, #fef08a, transparent)";
-        }
-      } else {
-        wrap.style.display = "none";
+// === แท่งหลอดสถานะดาวน์โหลดสีทอง พร้อมตัวเลขเปอร์เซ็นต์ (%) ===
+(function initSolGoldDownloadLine() {
+  if (!document.getElementById("solGoldDlStyle")) {
+    const st = document.createElement("style");
+    st.id = "solGoldDlStyle";
+    st.textContent = `
+      @keyframes solGoldSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(320%); }
       }
-    };
-  })();
+      #solGoldDlWrap {
+        width: 100%;
+        margin: 6px 0 4px 0;
+        display: none;
+      }
+      #solGoldDlTrack {
+        width: 100%;
+        height: 6px;
+        background: rgba(234, 179, 8, 0.18);
+        border-radius: 999px;
+        overflow: hidden;
+        position: relative;
+      }
+      #solGoldDlBar {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ca8a04, #facc15, #fef08a);
+        transition: width 0.2s ease;
+      }
+      #solGoldDlText {
+        font-size: 11px;
+        color: #fde68a;
+        text-align: right;
+        margin-top: 3px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function ensureGoldLine() {
+    let wrap = document.getElementById("solGoldDlWrap");
+    if (wrap) return wrap;
+    const btns = Array.from(document.querySelectorAll("button"));
+    const backBtn = btns.find(el => (el.textContent || "").trim().includes("กลับไปหน้าโฟลเดอร์"));
+    if (!backBtn) return null;
+
+    wrap = document.createElement("div");
+    wrap.id = "solGoldDlWrap";
+    wrap.innerHTML = `
+      <div id="solGoldDlTrack">
+        <div id="solGoldDlBar"></div>
+      </div>
+      <div id="solGoldDlText">กำลังเตรียมดาวน์โหลด... 0%</div>
+    `;
+    const row = backBtn.parentElement || backBtn;
+    row.insertAdjacentElement("afterend", wrap);
+    return wrap;
+  }
+
+  window.showSolDownloadLine = function (show, percent) {
+    const wrap = ensureGoldLine();
+    if (!wrap) return;
+    const bar = document.getElementById("solGoldDlBar");
+    const txt = document.getElementById("solGoldDlText");
+
+    if (show) {
+      wrap.style.display = "block";
+      if (typeof percent === "number" && isFinite(percent)) {
+        const p = Math.max(0, Math.min(100, Math.round(percent)));
+        bar.style.animation = "none";
+        bar.style.transform = "none";
+        bar.style.width = p + "%";
+        if (txt) txt.textContent = p >= 100 ? "ดาวน์โหลดเสร็จสิ้น 100%" : `กำลังดาวน์โหลด... ${p}%`;
+      } else {
+        // กรณีเซิร์ฟเวอร์ไม่ส่งขนาดไฟล์รวมมา จะวิ่งรอชั่วคราว
+        bar.style.animation = "solGoldSlide 1.2s ease-in-out infinite";
+        bar.style.width = "32%";
+        if (txt) txt.textContent = "กำลังดาวน์โหลด...";
+      }
+    } else {
+      wrap.style.display = "none";
+      bar.style.animation = "none";
+      bar.style.width = "0%";
+    }
+  };
+})();
     // === ระบบ Offline-First สำหรับหน้า "บทเพลงแห่งชีวิต" ===
   // 1) ดัก fetch ให้ตัดการรออัตโนมัติใน 4 วินาที เพื่อไม่ให้แอปค้าง/หน่วงเวลาเน็ตอ่อน
   // 2) ตอนเล่นเพลง (solAudio) ให้เช็กจาก Cache ในโทรศัพท์ก่อนเสมอ
@@ -11681,121 +11724,146 @@ document.addEventListener("click", (e) => {
       }
     };
   })();
-      // === ระบบเชื่อมต่อ Android Media Widget แบบดักจับทุกเสียงในแอป ===
-  (function initGlobalMediaSession() {
-    if (!("mediaSession" in navigator)) return;
+  // === เชื่อมหน้า "บทเพลงแห่งชีวิต" เข้ากับ Android Widget (window.AndroidMedia) & หน้าจอล็อก ===
+  (function initNativeAndroidMediaSync() {
+    let activeIsSol = false;
+    let lastSolEl = null;
 
-    let currentActiveAudio = null;
-
-    function syncWidgetState(el) {
-      if (!el || currentActiveAudio !== el) return;
-      navigator.mediaSession.playbackState = el.paused ? "paused" : "playing";
-
-      if (typeof navigator.mediaSession.setPositionState === "function") {
-        if (isFinite(el.duration) && el.duration > 0) {
-          try {
-            navigator.mediaSession.setPositionState({
-              duration: el.duration,
-              playbackRate: el.playbackRate || 1,
-              position: Math.min(Math.max(0, el.currentTime), el.duration)
-            });
-          } catch (e) {}
-        }
-      }
+    // 1) ดักจับฟังก์ชันอัปเดตของหน้าหลัก เพื่อไม่ให้หน้าหลักมาเขียนทับตอนหน้า "บทเพลงแห่งชีวิต" กำลังเล่นอยู่
+    const origUpdateMS = window.updateMediaSession;
+    if (typeof origUpdateMS === "function") {
+      window.updateMediaSession = function (track, isPlaying) {
+        if (activeIsSol && lastSolEl && !lastSolEl.paused) return;
+        return origUpdateMS.apply(this, arguments);
+      };
     }
 
-    function updateWidgetTitle(el) {
-      let title = "เส้นทางแห่งพุทธะ";
-      let artist = "วัดป่าสักง่า - Path of Buddha";
+    // 2) ส่งสถานะของหน้า "บทเพลงแห่งชีวิต" ขึ้นไปยัง Widget Android โดยตรง
+    function pushSolToAndroid(el) {
+      if (!el) return;
+      const isPlaying = !el.paused;
+      const posMs = isFinite(el.currentTime) ? Math.max(0, el.currentTime * 1000) : 0;
+      const durMs = (isFinite(el.duration) && el.duration > 0) ? Math.max(0, el.duration * 1000) : 0;
 
-      // เช็กจากหน้าจอที่เปิดอยู่ ณ ขณะนั้น (ถ้าเปิดหน้าเต็มจอบทเพลงแห่งชีวิตอยู่)
-      const solFs = document.getElementById("solFullScreenModal");
       const solTitleEl = document.getElementById("solFsTopTitle");
-      const isSolVisible = solFs && solFs.style.display !== "none" && solFs.offsetParent !== null;
+      const title = (solTitleEl && solTitleEl.textContent.trim()) ? solTitleEl.textContent.trim() : "บทเพลงแห่งชีวิต";
+      const artist = "เส้นทางแห่งพุทธะ • วัดป่าสักง่า";
 
-      if (isSolVisible && solTitleEl && solTitleEl.textContent.trim()) {
-        title = solTitleEl.textContent.trim();
-        artist = "เส้นทางแห่งพุทธะ • บทเพลงแห่งชีวิต";
-      } else {
-        const npTitleEl = document.getElementById("npTitle");
-        if (npTitleEl && npTitleEl.textContent.trim() && npTitleEl.textContent.trim() !== "ยังไม่ได้เลือกเพลง") {
-          title = npTitleEl.textContent.trim();
-          const npArtEl = document.getElementById("npArtist");
-          if (npArtEl && npArtEl.textContent.trim()) artist = npArtEl.textContent.trim();
+      try {
+        if (window.AndroidMedia) {
+          if (typeof window.AndroidMedia.updateStateWithPosition === "function") {
+            window.AndroidMedia.updateStateWithPosition(title, artist, isPlaying, posMs, durMs);
+          } else if (typeof window.AndroidMedia.updateState === "function") {
+            window.AndroidMedia.updateState(title, artist, isPlaying);
+          }
         }
-      }
+      } catch (e) {}
 
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: title,
-        artist: artist,
-        album: "Path of Buddha",
-        artwork: [{ src: "icon.png", sizes: "512x512", type: "image/png" }]
-      });
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: title,
+            artist: artist,
+            album: "Path of Buddha"
+          });
+          navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+          if (typeof navigator.mediaSession.setPositionState === "function" && durMs > 0) {
+            navigator.mediaSession.setPositionState({
+              duration: durMs / 1000,
+              playbackRate: isPlaying ? 1 : 0,
+              position: Math.min(posMs / 1000, durMs / 1000)
+            });
+          }
+        }
+      } catch (e) {}
     }
 
-    // ดักจับทุกครั้งที่มีการสั่ง .play() จากเครื่องเล่นเสียงใด ๆ ในแอป (รวมถึง new Audio() ที่ซ่อนอยู่)
+    // 3) ดักจับเมื่อเครื่องเล่นเสียงไหนเริ่มเล่น (.play)
     const origPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
       const el = this;
-      currentActiveAudio = el;
+      const isMainAudio = (typeof audio !== "undefined" && el === audio);
 
-      if (!el.dataset.solGlobalMsBound) {
-        el.dataset.solGlobalMsBound = "1";
+      if (!isMainAudio) {
+        // เป็นเครื่องเล่นของหน้า "บทเพลงแห่งชีวิต"
+        activeIsSol = true;
+        lastSolEl = el;
+      } else {
+        // เป็นเครื่องเล่นหน้าหลัก
+        activeIsSol = false;
+      }
+
+      if (!el.dataset.solNativeBound) {
+        el.dataset.solNativeBound = "1";
         el.addEventListener("play", () => {
-          currentActiveAudio = el;
-          updateWidgetTitle(el);
-          syncWidgetState(el);
+          if (!isMainAudio) {
+            activeIsSol = true;
+            lastSolEl = el;
+            pushSolToAndroid(el);
+          } else {
+            activeIsSol = false;
+          }
         });
-        el.addEventListener("pause", () => syncWidgetState(el));
+        el.addEventListener("pause", () => {
+          if (!isMainAudio && activeIsSol) pushSolToAndroid(el);
+        });
         el.addEventListener("timeupdate", () => {
-          if (!el.paused) syncWidgetState(el);
+          if (!isMainAudio && activeIsSol && !el.paused) pushSolToAndroid(el);
         });
-        el.addEventListener("seeked", () => syncWidgetState(el));
-        el.addEventListener("ratechange", () => syncWidgetState(el));
+        el.addEventListener("seeked", () => {
+          if (!isMainAudio && activeIsSol) pushSolToAndroid(el);
+        });
         el.addEventListener("loadedmetadata", () => {
-          updateWidgetTitle(el);
-          syncWidgetState(el);
+          if (!isMainAudio && activeIsSol) pushSolToAndroid(el);
         });
       }
 
-      updateWidgetTitle(el);
-      syncWidgetState(el);
+      if (!isMainAudio) pushSolToAndroid(el);
       return origPlay.apply(this, arguments);
     };
 
-    // ปุ่มควบคุมบน Widget Android และหน้าจอล็อก
-    navigator.mediaSession.setActionHandler("play", () => {
-      if (currentActiveAudio) currentActiveAudio.play().catch(() => {});
-    });
-    navigator.mediaSession.setActionHandler("pause", () => {
-      if (currentActiveAudio) currentActiveAudio.pause();
-    });
-    navigator.mediaSession.setActionHandler("seekto", (details) => {
-      if (currentActiveAudio && isFinite(details.seekTime)) {
-        currentActiveAudio.currentTime = details.seekTime;
-        syncWidgetState(currentActiveAudio);
+    // 4) ดักรับคำสั่งจากปุ่มบน Widget Android / หน้าจอล็อก (window.__nativeMediaAction)
+    const origNativeAction = window.__nativeMediaAction;
+    window.__nativeMediaAction = function (action) {
+      if (activeIsSol && lastSolEl) {
+        if (typeof action === "string" && action.startsWith("seek:")) {
+          const ms = Number(action.slice(5));
+          if (isFinite(ms) && ms >= 0) {
+            try { lastSolEl.currentTime = ms / 1000; } catch (e) {}
+            pushSolToAndroid(lastSolEl);
+          }
+          return;
+        }
+        if (action === "play") {
+          lastSolEl.play().then(() => pushSolToAndroid(lastSolEl)).catch(() => {});
+          return;
+        }
+        if (action === "pause") {
+          lastSolEl.pause();
+          pushSolToAndroid(lastSolEl);
+          return;
+        }
+        if (action === "toggle") {
+          if (lastSolEl.paused) lastSolEl.play().then(() => pushSolToAndroid(lastSolEl)).catch(() => {});
+          else { lastSolEl.pause(); pushSolToAndroid(lastSolEl); }
+          return;
+        }
+        if (action === "next" || action === "prev") {
+          const solFs = document.getElementById("solFullScreenModal");
+          if (solFs) {
+            const sel = action === "next"
+              ? "button[id*='next'], button[id*='Next'], button[onclick*='next']"
+              : "button[id*='prev'], button[id*='Prev'], button[onclick*='prev']";
+            const btn = solFs.querySelector(sel);
+            if (btn) { btn.click(); return; }
+          }
+        }
       }
-    });
-    navigator.mediaSession.setActionHandler("previoustrack", () => {
-      const solFs = document.getElementById("solFullScreenModal");
-      const isSolVisible = solFs && solFs.style.display !== "none";
-      if (isSolVisible) {
-        const btn = solFs.querySelector("button[id*='prev'], button[id*='Prev'], button[onclick*='prev']");
-        if (btn) btn.click();
-      } else if (typeof prevTrack === "function") {
-        prevTrack();
+      // ถ้าไม่ได้เล่นหน้าบทเพลงแห่งชีวิต ให้ส่งกลับไปทำงานหน้าหลักตามปกติ
+      if (typeof origNativeAction === "function") {
+        return origNativeAction.apply(this, arguments);
       }
-    });
-    navigator.mediaSession.setActionHandler("nexttrack", () => {
-      const solFs = document.getElementById("solFullScreenModal");
-      const isSolVisible = solFs && solFs.style.display !== "none";
-      if (isSolVisible) {
-        const btn = solFs.querySelector("button[id*='next'], button[id*='Next'], button[onclick*='next']");
-        if (btn) btn.click();
-      } else if (typeof nextTrack === "function") {
-        nextTrack();
-      }
-    });
+    };
   })();
 
 </script>
