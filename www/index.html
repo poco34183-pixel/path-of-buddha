@@ -6068,7 +6068,7 @@ button .sol-mini-disc {
       const artist = track && track.artist ? track.artist : "วัดป่าสักง่า";
       npTopTitle.textContent = title;
       npTitle.textContent = title;
-      npTopArtist.textContent = artist;
+      npTopArtist.textContent = "เส้นทางแห่งพุทธะ";
       npArtist.textContent = artist;
       const ext = track && track.url && track.url.includes(".") ? track.url.split(".").pop().split("?")[0].toUpperCase() : "MP3";
       npFormat.textContent = `${ext} • Path of Buddha`;
@@ -11260,7 +11260,7 @@ document.addEventListener("click", (e) => {
         <button type="button" id="solFsBackBtn" title="ย่อกลับรายการเพลง" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #eab308;background:rgba(234,179,8,0.08);color:#fde047;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">‹</button>
         <div style="flex:1;text-align:center;min-width:0;">
           <div id="solFsTopTitle" style="font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ยังไม่ได้เลือกเพลง</div>
-          <div style="font-size:12.5px;color:#cbd5e1;margin-top:2px;">Path of Buddha</div>
+          <div style="font-size:12.5px;color:#cbd5e1;margin-top:2px;">เส้นทางแห่งพุทธะ</div>
         </div>
         <button type="button" id="solFsListBtn" title="ดูรายการเพลง" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
