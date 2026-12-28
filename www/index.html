@@ -11243,7 +11243,7 @@ document.addEventListener("click", (e) => {
     }
   });
 
-  function ensureFullScreenModal() {
+    function ensureFullScreenModal() {
     let fs = document.getElementById("solFullScreenModal");
     if (fs) return fs;
 
@@ -11253,55 +11253,79 @@ document.addEventListener("click", (e) => {
       position: fixed; inset: 0; z-index: 99999;
       background: radial-gradient(circle at top, #171717 0%, #050505 70%);
       color: #f8fafc; display: none; flex-direction: column; justify-content: space-between;
-      padding: 18px 20px 26px; box-sizing: border-box; overflow-y: auto; font-family: inherit;
+      padding: 42px 22px 28px; box-sizing: border-box; overflow-y: auto; font-family: inherit;
     `;
     fs.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <button type="button" id="solFsBackBtn" title="ย่อกลับรายการเพลง" style="width:38px;height:38px;border-radius:50%;border:1.5px solid #eab308;background:rgba(234,179,8,0.1);color:#fde047;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">‹</button>
+        <button type="button" id="solFsBackBtn" title="ย่อกลับรายการเพลง" style="width:38px;height:38px;border-radius:50%;border:1.5px solid #eab308;background:rgba(234,179,8,0.08);color:#fde047;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">‹</button>
         <div style="flex:1;text-align:center;min-width:0;">
-          <div id="solFsTopTitle" style="font-size:17px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ยังไม่ได้เลือกเพลง</div>
-          <div style="font-size:13px;color:#cbd5e1;margin-top:2px;">บทเพลงแห่งชีวิต</div>
+          <div id="solFsTopTitle" style="font-size:18px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ยังไม่ได้เลือกเพลง</div>
+          <div style="font-size:14px;color:#cbd5e1;margin-top:2px;">วัดป่าสักง่า</div>
         </div>
-        <button type="button" id="solFsListBtn" title="ดูรายการเพลง" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.06);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">☰</button>
+        <button type="button" id="solFsListBtn" title="ดูรายการเพลง" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        </button>
       </div>
 
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;margin:18px 0;">
-        <div id="solFullDisc" style="width:210px;height:210px;border-radius:50%;border:2px solid #eab308;background:conic-gradient(#0b0b0b 0deg,#ca8a04 42deg,#fef08a 68deg,#111827 115deg,#000 180deg,#eab308 228deg,#fde047 258deg,#0b0b0b 360deg);box-shadow:0 0 36px rgba(234,179,8,0.25);display:flex;align-items:center;justify-content:center;animation:solDiscSpin 6s linear infinite;animation-play-state:paused;">
-          <div style="width:52px;height:52px;border-radius:50%;background:#0a0a0a;border:4px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.7);"></div>
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:16px 0;">
+        <div id="solFullDisc" style="position:relative;width:220px;height:220px;border-radius:50%;border:2px solid #eab308;background:repeating-radial-gradient(circle at center, transparent 0, transparent 5px, rgba(255,255,255,0.04) 6px, transparent 7px), conic-gradient(#0b0b0b 0deg,#ca8a04 42deg,#fef08a 68deg,#111827 115deg,#000 180deg,#eab308 228deg,#fde047 258deg,#0b0b0b 360deg);box-shadow:0 0 36px rgba(234,179,8,0.25);display:flex;align-items:center;justify-content:center;animation:solDiscSpin 6s linear infinite;animation-play-state:paused;">
+          <svg viewBox="0 0 220 220" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+            <defs>
+              <path id="solTopTextPath" d="M 35,110 A 75,75 0 1,1 185,110" />
+              <path id="solBottomTextPath" d="M 185,110 A 75,75 0 1,1 35,110" />
+            </defs>
+            <text fill="#fde047" font-size="13" font-weight="600" letter-spacing="1.2">
+              <textPath href="#solTopTextPath" startOffset="50%" text-anchor="middle">• Path of Buddha •</textPath>
+            </text>
+            <text fill="#fde047" font-size="13" font-weight="600" letter-spacing="1">
+              <textPath href="#solBottomTextPath" startOffset="50%" text-anchor="middle">• วัดป่าสักง่า •</textPath>
+            </text>
+          </svg>
+          <div style="width:52px;height:52px;border-radius:50%;background:#0a0a0a;border:4px solid #f59e0b;box-shadow:0 0 14px rgba(245,158,11,0.75);z-index:2;"></div>
+        </div>
+        <div style="position:absolute;right:24px;bottom:-2px;color:#fbbf24;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:10px 8px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:12px 8px;margin-bottom:14px;">
         <button type="button" id="solFsRw10" style="background:none;border:none;color:#f8fafc;font-size:15px;cursor:pointer;padding:4px 8px;">«</button>
-        <button type="button" id="solFsSpd80" style="background:none;border:none;color:#e2e8f0;font-size:14px;font-weight:600;cursor:pointer;padding:4px 6px;">80%</button>
-        <button type="button" id="solFsAB" style="background:none;border:none;color:#f8fafc;font-size:14px;font-weight:700;cursor:pointer;padding:4px 6px;">A↔B</button>
-        <button type="button" id="solFsSpd120" style="background:none;border:none;color:#e2e8f0;font-size:14px;font-weight:600;cursor:pointer;padding:4px 6px;">120%</button>
+        <button type="button" id="solFsSpd80" style="background:none;border:none;color:#e2e8f0;font-size:15px;font-weight:600;cursor:pointer;padding:4px 6px;">80%</button>
+        <button type="button" id="solFsAB" style="background:none;border:none;color:#f8fafc;font-size:15px;font-weight:700;cursor:pointer;padding:4px 6px;">A↔B</button>
+        <button type="button" id="solFsSpd120" style="background:none;border:none;color:#e2e8f0;font-size:15px;font-weight:600;cursor:pointer;padding:4px 6px;">120%</button>
         <button type="button" id="solFsFw10" style="background:none;border:none;color:#f8fafc;font-size:15px;cursor:pointer;padding:4px 8px;">»</button>
       </div>
 
       <div style="text-align:center;margin-bottom:14px;">
-        <div id="solFullTitle" style="font-size:21px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">เลือกเพลงในหน้านี้</div>
+        <div id="solFullTitle" style="font-size:22px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ยังไม่ได้เลือกเพลง</div>
+        <div style="font-size:16px;color:#e2e8f0;margin-top:4px;">วัดป่าสักง่า</div>
         <div id="solFullStatus" style="font-size:13px;color:#94a3b8;margin-top:4px;">MP3 • Path of Buddha</div>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#e2e8f0;margin-bottom:6px;">
         <span id="solFullCur">0:00</span>
         <span id="solFsCounter" style="background:rgba(255,255,255,0.1);padding:2px 12px;border-radius:999px;font-size:12px;">0 / 0</span>
-        <span id="solFullDur">0:00</span>
+        <span id="solFullDur">-0:00</span>
       </div>
 
       <input id="solFullSeek" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:5px;margin:4px 0 18px;">
 
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px;margin-bottom:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 10px;margin-bottom:18px;">
         <button type="button" id="solFullShuffle" title="สุ่มเพลง" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:6px;display:inline-flex;">${ICON_SHUFFLE}</button>
-        <button type="button" id="solFullPrev" title="เพลงก่อนหน้า" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:6px;">⏮</button>
-        <button type="button" id="solFullPlay" title="เล่น/หยุด" style="width:58px;height:58px;border-radius:50%;border:none;background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;cursor:pointer;box-shadow:0 0 18px rgba(251,191,36,0.5);display:inline-flex;align-items:center;justify-content:center;">${FULL_PLAY}</button>
-        <button type="button" id="solFullNext" title="เพลงถัดไป" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:6px;">⏭</button>
+        <button type="button" id="solFullPrev" title="เพลงก่อนหน้า" style="background:none;border:none;color:#fff;cursor:pointer;padding:6px;display:inline-flex;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button type="button" id="solFullPlay" title="เล่น/หยุด" style="width:52px;height:52px;border-radius:50%;border:none;background:transparent;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">${FULL_PLAY}</button>
+        <button type="button" id="solFullNext" title="เพลงถัดไป" style="background:none;border:none;color:#fff;cursor:pointer;padding:6px;display:inline-flex;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+        </button>
         <button type="button" id="solFullRepeat" title="วนทั้งอัลบั้ม" style="background:none;border:none;color:#fde047;cursor:pointer;padding:6px;display:inline-flex;">${ICON_REPEAT}</button>
       </div>
 
-      <div style="display:flex;align-items:center;gap:10px;padding:0 4px;">
-        <span style="color:#e2e8f0;font-size:16px;">🔊</span>
+      <div style="display:flex;align-items:center;gap:12px;padding:0 4px;">
+        <span style="color:#e2e8f0;display:inline-flex;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        </span>
         <input id="solFsVol" type="range" min="0" max="1" step="0.02" value="1" style="flex:1;accent-color:#fbbf24;cursor:pointer;height:4px;">
       </div>
     `;
