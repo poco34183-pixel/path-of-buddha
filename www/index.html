@@ -11129,9 +11129,6 @@ document.addEventListener("click", (e) => {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    #backToMainListBtn {
-          display: none !important;
-        }
   `;
   document.head.appendChild(st);
 })();
@@ -13283,17 +13280,75 @@ document.addEventListener("click", (e) => {
 
           setInterval(updateOfflineBar, 500);
         })();
-        // === ชุดเดียวจบ: จัดการหน้าเต็มจอ + กันเสียงซ้อน + ซ่อนปุ่มกลับ ===
+         // === ชุดเดียวจบ: ซ่อนเครื่องเล่นหน้าหลัก + ปุ่มกลับวงกลมสีทอง (<) + กันเสียงซ้อน ===
         (function solAllInOneFix() {
-          // 1. บังคับซ่อนปุ่มกลับด้วย JS/CSS ไม่ให้ทับปุ่มขยายเต็มจอ
-          if (!document.getElementById('solHideBackBtnStyle')) {
-            const st = document.createElement('style');
+          let st = document.getElementById('solHideBackBtnStyle');
+          if (!st) {
+            st = document.createElement('style');
             st.id = 'solHideBackBtnStyle';
-            st.textContent = '#backToMainListBtn { display: none !important; }';
             document.head.appendChild(st);
           }
+          st.textContent = `
+            /* ซ่อนกล่องเครื่องเล่น MP3 ตรงหน้าหลัก (ไม่กระทบหน้าแผ่น CD สีทอง) */
+            .player-card,
+            .mini-player,
+            #miniPlayer,
+            #playerCard,
+            #bottomPlayer,
+            #mainPlayerCard {
+              display: none !important;
+            }
 
-          // 2. หยุดเสียงเพลงอื่นที่อาจเล่นค้าง/ซ้อนอยู่ ก่อนเล่นเพลงใหม่จาก "บทเพลงแห่งชีวิต"
+            /* ปุ่มกลับวงกลมสีทอง (<) ขนาดกะทัดรัด */
+            #solFloatingBackBtn {
+              position: fixed !important;
+              bottom: 14px !important;
+              right: 14px !important;
+              width: 32px !important;
+              height: 32px !important;
+              border-radius: 50% !important;
+              background: rgba(15, 23, 42, 0.9) !important;
+              border: 1.5px solid #f5c542 !important;
+              box-shadow: 0 2px 8px rgba(245, 197, 66, 0.25) !important;
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              z-index: 99999 !important;
+              cursor: pointer !important;
+              padding: 0 !important;
+              transition: transform 0.15s ease !important;
+            }
+            #solFloatingBackBtn:active {
+              transform: scale(0.92) !important;
+            }
+            #solFloatingBackBtn::before {
+              content: '';
+              display: block;
+              width: 7px;
+              height: 7px;
+              border-left: 2px solid #f5c542;
+              border-bottom: 2px solid #f5c542;
+              transform: rotate(45deg);
+              margin-left: 3px;
+            }
+          `;
+
+          if (!document.getElementById('solFloatingBackBtn')) {
+            const floatBtn = document.createElement('button');
+            floatBtn.id = 'solFloatingBackBtn';
+            floatBtn.type = 'button';
+            floatBtn.title = 'กลับ';
+            floatBtn.onclick = () => {
+              const origBack = document.getElementById('backToMainListBtn');
+              if (origBack && typeof origBack.onclick === 'function') {
+                origBack.click();
+              } else {
+                history.back();
+              }
+            };
+            document.body.appendChild(floatBtn);
+          }
+
           document.addEventListener('click', (e) => {
             const solRow = e.target.closest('#mSolFoldersList');
             if (!solRow) return;
@@ -13304,7 +13359,6 @@ document.addEventListener("click", (e) => {
               if (t.includes('ลบ') || t.includes('download') || t.includes('ดาวน์โหลด')) return;
             }
 
-            // เคลียร์เสียงที่ค้างอยู่ทั้งหมดชั่วคราวกันเสียงหน้าหลักแทรก
             document.querySelectorAll('audio').forEach((a) => {
               try {
                 if (!a.paused) a.pause();
@@ -13312,7 +13366,34 @@ document.addEventListener("click", (e) => {
             });
           }, true);
         })();
+        // === ซ่อนเครื่องเล่นหน้าหลัก + เอาปุ่มวงกลมสีทองออก ===
+        (function solAllInOneFix() {
+          // 1. ลบปุ่มวงกลมสีทองด้านล่างถ้ายังค้างอยู่
+          const oldFloat = document.getElementById('solFloatingBackBtn');
+          if (oldFloat) oldFloat.remove();
 
+          // 2. ซ่อนกล่องเครื่องเล่น MP3 หน้าหลัก และปุ่มกลับเดิม
+          let st = document.getElementById('solHideBackBtnStyle');
+          if (!st) {
+            st = document.createElement('style');
+            st.id = 'solHideBackBtnStyle';
+            document.head.appendChild(st);
+          }
+          st.textContent = `
+            .player-card,
+            .mini-player,
+            #miniPlayer,
+            #playerCard,
+            #bottomPlayer,
+            #mainPlayerCard,
+            #backToMainListBtn,
+            #solFloatingBackBtn {
+              display: none !important;
+            }
+          `;
+        })();
+
+  
     const ICON_PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#facc15"><polygon points="6,4 20,12 6,20"/></svg>`;
     const ICON_PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#facc15"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
     const ICON_PREV = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#facc15"><rect x="5" y="5" width="2.5" height="14"/><polygon points="19,5 8.5,12 19,19"/></svg>`;
