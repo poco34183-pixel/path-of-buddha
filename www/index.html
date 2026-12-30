@@ -11129,6 +11129,9 @@ document.addEventListener("click", (e) => {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    #backToMainListBtn {
+          display: none !important;
+        }
   `;
   document.head.appendChild(st);
 })();
@@ -12817,14 +12820,498 @@ document.addEventListener("click", (e) => {
           background: rgba(250, 204, 21, 0.12);
           font-weight: 700;
         }
-                body {
-          padding-top: calc(env(safe-area-inset-top, 16px) + 21px) !important;
-          padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 2px) !important;
+        body {
+          padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 6px) !important;
+          padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 2px) !important;
           box-sizing: border-box !important;
+        }
+        #nowPlayingScreen,
+        #solFullScreen,
+        .now-playing-screen {
+          padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 18px) !important;
+          padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 16px) !important;
+          box-sizing: border-box !important;
+        }
+             /* === แถบสีเทาเข้ม #333740 ด้านบน-ล่าง ให้สีและขนาดเท่ากันเป๊ะในหน้าขยายเต็มจอ === */
+        #nowPlayingScreen::before,
+        #solFullScreen::before,
+        .now-playing-screen::before {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          top: 0;
+          height: calc(max(env(safe-area-inset-top, 0px), 24px) + 14px);
+          background: #333740;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99991;
+        }
+        #nowPlayingScreen::after,
+        #solFullScreen::after,
+        .now-playing-screen::after {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 22px);
+          background: #333740;
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99991;
+        }
+        /* === ขยายความกว้างเท่ากรอบด้านบน แต่คงความสูงเตี้ยลง + กรอบเส้นสีทองบาง ๆ === */
+        .bottom-player,
+        #playerCard,
+        .player-card,
+        .mini-player-bar {
+          width: 100% !important;
+          max-width: 100% !important;
+          padding: 6px 12px !important;
+          gap: 2px !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+          margin-bottom: 0 !important;
+          transform: none !important;
+          border: 1px solid rgba(250, 204, 21, 0.55) !important;
+          box-shadow: 0 0 10px rgba(250, 204, 21, 0.12) !important;
+          border-radius: 16px !important;
+          box-sizing: border-box !important;
+        }
+        /* === แถบสีเทาเข้ม #333740 ด้านบน-ล่าง สำหรับหน้าจอหลัก ให้เหมือนหน้าอื่นเป๊ะ === */
+        body::before {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          top: 0;
+          height: calc(max(env(safe-area-inset-top, 0px), 24px) + 14px);
+          background: #333740;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99990;
+        }
+        body::after {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 22px);
+          background: #333740;
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99990;
+        }
+        /* === บังคับลดความสูงเครื่องเล่น MP3 ลง ~1.5 ซม. (กว้างเต็มเท่าด้านบน + กรอบสีทอง) === */
+        .bottom-player,
+        #playerCard,
+        .player-card,
+        .mini-player-bar {
+          width: 100% !important;
+          max-width: 100% !important;
+          height: auto !important;
+          min-height: 0 !important;
+          padding: 4px 10px !important;
+          gap: 0px !important;
+          margin: 0 !important;
+          transform: none !important;
+          border: 1px solid rgba(250, 204, 21, 0.55) !important;
+          box-shadow: 0 0 10px rgba(250, 204, 21, 0.12) !important;
+          border-radius: 14px !important;
+          box-sizing: border-box !important;
+        }
+        /* ดึงแถบเวลาและแถวปุ่มเล่นขึ้นมาชิดกัน ลดช่องว่างสีดำด้านใน */
+        .bottom-player > *,
+        #playerCard > *,
+        .player-card > *,
+        .mini-player-bar > * {
+          min-height: 0 !important;
+          margin-top: -2px !important;
+          margin-bottom: -2px !important;
+          padding-top: 2px !important;
+          padding-bottom: 2px !important;
+        }
+        /* บีบขนาดความสูงของปุ่มเล่น/หยุดตรงกลางและแผ่น CD */
+        .bottom-player img,
+        #playerCard img,
+        .player-card img,
+        .mini-player-bar img,
+        .bottom-player .disc,
+        #playerCard .disc,
+        .player-card .disc {
+          width: 34px !important;
+          height: 34px !important;
+        }
+        .bottom-player button,
+        #playerCard button,
+        .player-card button,
+        .mini-player-bar button {
+          transform: scale(0.80) !important;
+          margin-top: -4px !important;
+          margin-bottom: -4px !important;
+        }
+             /* === 1. หน้าจอหลัก: ขอบบนใต้กล้องพอดี ขอบล่างชิดแถบนำทาง === */
+        body {
+          padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 6px) !important;
+          padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 2px) !important;
+          box-sizing: border-box !important;
+        }
+
+        /* === 2. แถบสีเทาเข้ม #333740 บน-ล่าง สำหรับหน้าจอหลัก === */
+        body::before {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          top: 0;
+          height: calc(max(env(safe-area-inset-top, 0px), 24px) + 14px);
+          background: #333740;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99990;
+        }
+        body::after {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 22px);
+          background: #333740;
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99990;
+        }
+
+        /* === 3. หน้าขยายเต็มจอ: ขยับลงอีกนิด + แถบสีเทาเข้ม #333740 บน-ล่าง === */
+        #nowPlayingScreen,
+        #solFullScreen,
+        .now-playing-screen {
+          padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 18px) !important;
+          padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 16px) !important;
+          box-sizing: border-box !important;
+        }
+        #nowPlayingScreen::before,
+        #solFullScreen::before,
+        .now-playing-screen::before {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          top: 0;
+          height: calc(max(env(safe-area-inset-top, 0px), 24px) + 14px);
+          background: #333740;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99991;
+        }
+        #nowPlayingScreen::after,
+        #solFullScreen::after,
+        .now-playing-screen::after {
+          content: "";
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 22px);
+          background: #333740;
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
+          pointer-events: none;
+          z-index: 99991;
+        }
+        /* === 4. การ์ดเครื่องเล่น MP3: กว้างเต็มเท่ากรอบบน เตี้ยกระชับ กรอบสีทอง วางชิดเหนือแถบเทาล่างพอดี === */
+        .bottom-player,
+        #playerCard,
+        .player-card,
+        .mini-player-bar {
+          width: 100% !important;
+          max-width: 100% !important;
+          height: auto !important;
+          min-height: 0 !important;
+          padding: 4px 10px !important;
+          gap: 0px !important;
+          margin-top: 0 !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+          margin-bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 4px) !important;
+          transform: none !important;
+          border: 1px solid rgba(250, 204, 21, 0.55) !important;
+          box-shadow: 0 0 10px rgba(250, 204, 21, 0.12) !important;
+          border-radius: 14px !important;
+          box-sizing: border-box !important;
+        }
+        .bottom-player > *,
+        #playerCard > *,
+        .player-card > *,
+        .mini-player-bar > * {
+          min-height: 0 !important;
+          margin-top: -2px !important;
+          margin-bottom: -2px !important;
+          padding-top: 2px !important;
+          padding-bottom: 2px !important;
+        }
+        .bottom-player img,
+        #playerCard img,
+        .player-card img,
+        .mini-player-bar img,
+        .bottom-player .disc,
+        #playerCard .disc,
+        .player-card .disc {
+          width: 34px !important;
+          height: 34px !important;
+        }
+        .bottom-player button,
+        #playerCard button,
+        .player-card button,
+        .mini-player-bar button {
+          transform: scale(0.80) !important;
+          margin-top: -4px !important;
+          margin-bottom: -4px !important;
+        }
+        /* === หน้าขยายเต็มจอ: ขยับแถบเสียงขึ้นพ้นขอบสีเทา ~0.5 ซม. + ลดขนาดตัวหนังสือลงอีกนิด === */
+        #nowPlayingScreen,
+        #solFullScreen,
+        .now-playing-screen {
+          padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 14px) !important;
+          padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 36px) !important;
+          box-sizing: border-box !important;
+        }
+        #npTopTitle,
+        #nowPlayingScreen h1,
+        #nowPlayingScreen h2,
+        #nowPlayingScreen .np-title,
+        #solFullScreen .title {
+          font-size: 90% !important;
+        }
+        #npTopArtist,
+        #nowPlayingScreen p,
+        #nowPlayingScreen .np-artist,
+        #solFullScreen .artist {
+          font-size: 88% !important;
+        }
+        /* === สัญลักษณ์แจ้งเตือนดาวน์โหลดบนปุ่มสีเขียวหน้าหลัก === */
+        .sol-dl-badge-active {
+          position: relative !important;
+          box-shadow: 0 0 12px rgba(16, 185, 129, 0.85) !important;
+          border: 1.5px solid #34d399 !important;
+          animation: solDlPulse 1.4s infinite !important;
+        }
+        .sol-dl-badge-active::after {
+          content: "↓";
+          position: absolute;
+          top: -6px;
+          right: -6px;
+          width: 18px;
+          height: 18px;
+          background: #f59e0b;
+          color: #000;
+          font-size: 11px;
+          font-weight: bold;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 0 6px rgba(245, 158, 11, 0.9);
+          z-index: 10;
+        }
+        @keyframes solDlPulse {
+          0%   { transform: scale(1); }
+          50%  { transform: scale(1.06); }
+          100% { transform: scale(1); }
+        }
+        /* === แท่งแสดงสถานะการโหลดออฟไลน์ (ตรงเส้นสีส้มในหน้า เลือกโหลดเพลงออฟไลน์) === */
+        #offlineProgressWrap {
+          width: 100%;
+          margin: 10px 0 12px 0;
+          padding: 8px 10px;
+          background: rgba(15, 23, 42, 0.75);
+          border: 1px solid rgba(250, 204, 21, 0.35);
+          border-radius: 10px;
+          box-sizing: border-box;
+        }
+        #offlineProgressText {
+          display: flex;
+          justify-content: space-between;
+          font-size: 12px;
+          color: #fde047;
+          margin-bottom: 6px;
+        }
+        #offlineProgressTrack {
+          width: 100%;
+          height: 8px;
+          background: rgba(255, 255, 255, 0.12);
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        #offlineProgressFill {
+          height: 100%;
+          width: 0%;
+          background: linear-gradient(90deg, #10b981, #facc15);
+          border-radius: 999px;
+          transition: width 0.35s ease;
+        }
+         /* === แท่งแสดงสถานะการโหลดออฟไลน์ (ตรงเส้นสีส้มในหน้า เลือกโหลดเพลงออฟไลน์) === */
+        #offlineProgressWrap {
+          width: 100%;
+          margin: 10px 0 12px 0;
+          padding: 8px 10px;
+          background: rgba(15, 23, 42, 0.75);
+          border: 1px solid rgba(250, 204, 21, 0.35);
+          border-radius: 10px;
+          box-sizing: border-box;
+        }
+        #offlineProgressText {
+          display: flex;
+          justify-content: space-between;
+          font-size: 12px;
+          color: #fde047;
+          margin-bottom: 6px;
+        }
+        #offlineProgressTrack {
+          width: 100%;
+          height: 8px;
+          background: rgba(255, 255, 255, 0.12);
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        #offlineProgressFill {
+          height: 100%;
+          width: 0%;
+          background: linear-gradient(90deg, #10b981, #facc15);
+          border-radius: 999px;
+          transition: width 0.35s ease;
         }
       `;
       document.head.appendChild(st);
     }
+      // === เชื่อมสถานะดาวน์โหลดจากหน้า "บทเพลงแห่งชีวิต" มาโชว์ที่ปุ่มสีเขียวข้าง ๆ #songsOfLifeBtn ===
+        (function syncSolDownloadIcon() {
+          function findGreenDlBtn() {
+            const solBtn = document.getElementById('songsOfLifeBtn');
+            if (solBtn && solBtn.nextElementSibling) {
+              return solBtn.nextElementSibling;
+            }
+            return null;
+          }
+
+          function updateGreenDlBtn(isActive) {
+            const greenBtn = findGreenDlBtn();
+            if (!greenBtn) return;
+            if (isActive) {
+              greenBtn.classList.add('sol-dl-badge-active');
+            } else {
+              greenBtn.classList.remove('sol-dl-badge-active');
+            }
+          }
+
+          document.addEventListener('click', (e) => {
+            const target = e.target.closest('button, a, div');
+            if (!target) return;
+            const text = (target.innerText || '').trim().toLowerCase();
+
+            // เมื่ออยู่ในหน้าบทเพลงแห่งชีวิต (modal ที่มี mSolFoldersList) แล้วกดปุ่ม download หรือปุ่มลูกศรลง
+            const isInsideSolModal = !!target.closest('#mSolFoldersList') || !!document.getElementById('mSolFoldersList');
+            if (isInsideSolModal && (text.includes('download') || text.includes('ดาวน์โหลด') || (target.tagName === 'BUTTON' && text !== 'ปิด' && !text.includes('กลับ')))) {
+              localStorage.setItem('sol_has_downloading', '1');
+            }
+
+            // เมื่อกดปุ่ม "ปิด" ให้เปิดสัญลักษณ์สีทองกะพริบบนปุ่มสีเขียวทันที
+            if (text === 'ปิด') {
+              if (localStorage.getItem('sol_has_downloading') === '1') {
+                setTimeout(() => updateGreenDlBtn(true), 100);
+              }
+            }
+          });
+
+          // เช็กและเปิดสัญลักษณ์ค้างไว้เมื่อโหลดหน้าหลัก
+          if (localStorage.getItem('sol_has_downloading') === '1') {
+            setTimeout(() => updateGreenDlBtn(true), 500);
+          }
+        })();
+        // === แทรกแท่งแสดงสถานะ (Progress Bar) เฉพาะตอนยังโหลดไม่ครบ 100% ===
+        (function initOfflineProgressBar() {
+          function updateOfflineBar() {
+            const modalBody = document.getElementById('modalBody');
+            if (!modalBody) return;
+            const titleText = (document.getElementById('modalTitle')?.innerText || '');
+            if (!titleText.includes('เลือกโหลดเพลงออฟไลน์')) return;
+
+            const allText = modalBody.innerText || '';
+            const matchTotal = titleText.match(/\((\d+)\s*\/\s*(\d+)\)/);
+            const savedCount = matchTotal ? parseInt(matchTotal[1], 10) : (allText.match(/บันทึกแล้ว/g) || []).length;
+            const totalCount = matchTotal ? parseInt(matchTotal[2], 10) : Math.max(savedCount, 1);
+            const percent = totalCount > 0 ? Math.min(100, Math.round((savedCount / totalCount) * 100)) : 0;
+
+            let wrap = document.getElementById('offlineProgressWrap');
+
+            // ถ้าโหลดครบ 100% แล้ว ให้ซ่อน/ลบแท่งสถานะออกทันที
+            if (totalCount > 0 && savedCount >= totalCount) {
+              if (wrap) wrap.style.display = 'none';
+              return;
+            }
+
+            if (!wrap) {
+              wrap = document.createElement('div');
+              wrap.id = 'offlineProgressWrap';
+              wrap.innerHTML = `
+                <div id="offlineProgressText">
+                  <span id="offlineProgressLabel">กำลังตรวจสอบ...</span>
+                  <span id="offlineProgressPercent">0%</span>
+                </div>
+                <div id="offlineProgressTrack">
+                  <div id="offlineProgressFill"></div>
+                </div>
+              `;
+              const firstChild = modalBody.firstElementChild;
+              if (firstChild && firstChild.nextSibling) {
+                modalBody.insertBefore(wrap, firstChild.nextSibling);
+              } else {
+                modalBody.prepend(wrap);
+              }
+            }
+
+            wrap.style.display = 'block';
+            const label = document.getElementById('offlineProgressLabel');
+            const pct = document.getElementById('offlineProgressPercent');
+            const fill = document.getElementById('offlineProgressFill');
+            if (label) label.textContent = `ดาวน์โหลดแล้ว ${savedCount}/${totalCount} เพลง`;
+            if (pct) pct.textContent = `${percent}%`;
+            if (fill) fill.style.width = `${percent}%`;
+          }
+
+          setInterval(updateOfflineBar, 500);
+        })();
+        // === ชุดเดียวจบ: จัดการหน้าเต็มจอ + กันเสียงซ้อน + ซ่อนปุ่มกลับ ===
+        (function solAllInOneFix() {
+          // 1. บังคับซ่อนปุ่มกลับด้วย JS/CSS ไม่ให้ทับปุ่มขยายเต็มจอ
+          if (!document.getElementById('solHideBackBtnStyle')) {
+            const st = document.createElement('style');
+            st.id = 'solHideBackBtnStyle';
+            st.textContent = '#backToMainListBtn { display: none !important; }';
+            document.head.appendChild(st);
+          }
+
+          // 2. หยุดเสียงเพลงอื่นที่อาจเล่นค้าง/ซ้อนอยู่ ก่อนเล่นเพลงใหม่จาก "บทเพลงแห่งชีวิต"
+          document.addEventListener('click', (e) => {
+            const solRow = e.target.closest('#mSolFoldersList');
+            if (!solRow) return;
+
+            const btn = e.target.closest('button');
+            if (btn) {
+              const t = (btn.innerText || '').trim().toLowerCase();
+              if (t.includes('ลบ') || t.includes('download') || t.includes('ดาวน์โหลด')) return;
+            }
+
+            // เคลียร์เสียงที่ค้างอยู่ทั้งหมดชั่วคราวกันเสียงหน้าหลักแทรก
+            document.querySelectorAll('audio').forEach((a) => {
+              try {
+                if (!a.paused) a.pause();
+              } catch (err) {}
+            });
+          }, true);
+        })();
 
     const ICON_PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#facc15"><polygon points="6,4 20,12 6,20"/></svg>`;
     const ICON_PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#facc15"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
