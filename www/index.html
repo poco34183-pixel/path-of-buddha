@@ -6110,10 +6110,26 @@ button .sol-mini-disc {
       updateNowPlayingScreenMeta();
       nowPlayingScreen.classList.add("open");
     }
+function closeNowPlaying() {
+  nowPlayingScreen.classList.remove("open");
 
-    function closeNowPlaying() {
-      nowPlayingScreen.classList.remove("open");
+  if (window.__playingFolderName) {
+    // เช็กก่อนว่ามีหน้าต่าง modal เปิดอยู่แล้วหรือไม่ ถ้าเปิดอยู่แล้วไม่ต้องโหลดซ้ำ
+    const modal = document.getElementById("modalOverlay");
+    if (modal && modal.classList.contains("open")) {
+      return;
     }
+
+    // ถ้าโดนปิดไปแล้ว ให้เปิดกลับมาแบบหน่วงสั้น ๆ กันค้าง
+    setTimeout(() => {
+      if (typeof showFolderSongs === "function") {
+        showFolderSongs(window.__playingFolderName);
+      } else if (typeof openSongsOfLifeModal === "function") {
+        openSongsOfLifeModal();
+      }
+    }, 50);
+  }
+}
 
     let npTouchStartX = 0;
     let npTouchStartY = 0;
@@ -10273,12 +10289,15 @@ listEl.appendChild(headerRow);
     if (!window.__mainSongsBackup && typeof tracks !== "undefined" && tracks.length > 1) {
       window.__mainSongsBackup = [...tracks];
     }
+    document.querySelectorAll('audio').forEach(a => { try { a.pause(); } catch (e) {} });
     tracks.length = 0;
     window.__activeFolderTracks.forEach(t => tracks.push(t));
-    if (typeof renderTracks === "function") renderTracks();
-    else if (typeof renderPlaylist === "function") renderPlaylist();
+    // if (typeof renderTracks === "function") renderTracks();
+    // else if (typeof renderPlaylist === "function") renderPlaylist();
     loadAndPlay(idx);
-    if (typeof showBackToMainBtn === "function") showBackToMainBtn(true);
+   if (typeof openNowPlaying === 'function') openNowPlaying();
+   if (typeof closeNpQueue === 'function') closeNpQueue();
+
   })();
 }
 
