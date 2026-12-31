@@ -6114,22 +6114,13 @@ function closeNowPlaying() {
   nowPlayingScreen.classList.remove("open");
 
   if (window.__playingFolderName) {
-    // เช็กก่อนว่ามีหน้าต่าง modal เปิดอยู่แล้วหรือไม่ ถ้าเปิดอยู่แล้วไม่ต้องโหลดซ้ำ
-    const modal = document.getElementById("modalOverlay");
-    if (modal && modal.classList.contains("open")) {
-      return;
-    }
-
-    // ถ้าโดนปิดไปแล้ว ให้เปิดกลับมาแบบหน่วงสั้น ๆ กันค้าง
-    setTimeout(() => {
-      if (typeof showFolderSongs === "function") {
-        showFolderSongs(window.__playingFolderName);
-      } else if (typeof openSongsOfLifeModal === "function") {
-        openSongsOfLifeModal();
-      }
-    }, 50);
+    const btn = Array.from(document.querySelectorAll("button, a, div")).find(
+      el => el.textContent && el.textContent.trim() === "บทเพลงแห่งชีวิต"
+    );
+    if (btn) btn.click();
   }
 }
+
 
     let npTouchStartX = 0;
     let npTouchStartY = 0;
